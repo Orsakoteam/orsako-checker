@@ -8,6 +8,7 @@ import type { State } from "../gpu/state.ts";
 import { MOST_IDS, type Follow } from "../notify/follow.ts";
 import { isPushAddress } from "../notify/push.ts";
 import { HolderError, type Holders } from "../token/holder.ts";
+import type { Holdings } from "../wallet/holdings.ts";
 import { HOLDER_MODELS, MODELS, PRIVATE, type Model } from "./models.ts";
 
 /** `held` is what the messages of $ORS holders cost. They have their own budget, so a busy day for everyone does not lock them out. */
@@ -29,6 +30,8 @@ export type Options = {
   report?: (said: { model: string; question: string; answer: string }) => void;
   /** Asking for an asset on the public board, when that is open. */
   board?: Requests;
+  /** What a wallet holds. The address is used for this one answer and kept nowhere. */
+  wallet?: (address: string) => Promise<Holdings>;
   /** What $ORS holders get, once the token exists. */
   holders?: { who: Holders; messages: number; dailyUsd: number };
   loadSpend: () => Spend | undefined;
@@ -85,7 +88,7 @@ export function makeChatServer(o: Options) {
   let spend: Spend = o.loadSpend() ?? { day: today(), usd: 0 };
   const reserved = { usd: 0, held: 0 };
   let active = 0, secret = randomBytes(32);
-  let visits = new Map<string, number>(), reads = new Map<string, number>(), wakes = new Map<string, number>(), quotes = new Map<string, number>(), asks = new Map<string, number>(), looks = new Map<string, number>(), signs = new Map<string, number>(), follows = new Map<string, number>(), reports = new Map<string, number>();
+  let visits = new Map<string, number>(), reads = new Map<string, number>(), wakes = new Map<string, number>(), quotes = new Map<string, number>(), asks = new Map<string, number>(), looks = new Map<string, number>(), signs = new Map<string, number>(), follows = new Map<string, number>(), reports = new Map<string, number>(), wallets = new Map<string, number>();
 
   function newDay() {
     if (spend.day === today()) return;
@@ -98,6 +101,7 @@ export function makeChatServer(o: Options) {
     looks = new Map();
     follows = new Map();
     reports = new Map();
+    wallets = new Map();
     signs = new Map();
     secret = randomBytes(32);
   }
@@ -151,7 +155,7 @@ export function makeChatServer(o: Options) {
       const notify = req.url === "/api/notify" || req.url === "/api/notify/off";
       const order = /^\/api\/rent\/(quote|pay|look|stop)$/.exec(req.url ?? "")?.[1];
       const holder = (req.url === "/api/holder" || req.url === "/api/holder/text") && o.holders;
-      if (!order && !(board && o.board) && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
+      if (!order && !(board && o.board) && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && !(req.url === "/api/wallet" && o.wallet) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
       if (req.method !== "POST") throw new Refusal(405, "Not allowed.");
       // Stops other websites from spending our budget through their visitors.
       if (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers["content-type"]?.startsWith("application/json")) throw new Refusal(403, "Use the chat on our page.");
@@ -199,6 +203,16 @@ export function makeChatServer(o: Options) {
         countVisitor(req, reports, 20, "You have reported enough answers today. It resets at 00:00 UTC.");
         o.report(said.data);
         return void send(200, {});
+      }
+      if (req.url === "/api/wallet" && o.wallet) {
+        const asked = Wallet.safeParse(raw);
+        if (!asked.success) throw new Refusal(400, "That is not a wallet address. It starts with 0x and has 42 characters.");
+        newDay();
+        countVisitor(req, wallets, 60, "You have checked enough wallets today. It resets at 00:00 UTC.");
+        const found = await o.wallet(asked.data.address).catch(() => {
+          throw new Refusal(502, "Robinhood Chain did not answer. Try again in a minute.");
+        });
+        return void send(200, found);
       }
       if (holder) {
         const wallet = Wallet.safeParse(raw), asked = Signed.safeParse(raw);

@@ -31,6 +31,7 @@
     <p>More tools</p>
     <a class="extra" href="#ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask AI</span></a>
     <a class="extra" href="#public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><span>Public reasons</span></a>
+    <a class="extra" href="#wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><span>Check my wallet</span></a>
     <a class="extra" href="#replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><span>Replay the past</span></a>
     <a class="extra" href="#rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Rent a GPU</span></a>
     <button type="button" id="more-tools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
@@ -91,6 +92,7 @@
       <ul class="tools-list">
         <li><a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words, in any language</span><em id="tool-ask"></em></a></li>
         <li><a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span><em id="tool-public"></em></a></li>
+        <li><a href="#wallet" data-go="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><strong>Check my wallet</strong><span>Is each thing you hold still earning more?</span></a></li>
         <li><a href="#replay" data-go="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><strong>Replay the past</strong><span>What if you had sold when the reason died?</span></a></li>
         <li><a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>A machine by the hour, paid in ETH</span><em id="tool-gpu"></em></a></li>
       </ul>
@@ -198,6 +200,23 @@
           <ul id="put-mine" class="put-mine" aria-label="Your requests"></ul>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section data-view hidden id="wallet" class="plain" aria-labelledby="hold-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="hold-title">Check my wallet</h1>
+        <p>Paste a wallet address. We look up its stock tokens and coins on Robinhood Chain, and check for each one whether the business behind it still earns more.</p>
+      </div>
+      <form id="hold-form" novalidate>
+        <label for="hold-address">Wallet address</label>
+        <div class="hold-ask"><input id="hold-address" name="address" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="0x…"><button id="hold-go" class="main" type="submit" disabled>Check</button></div>
+        <p class="fine">It only reads what everyone can see on the chain. You sign nothing, and we do not keep the address. <button id="hold-mine" class="quiet" type="button" disabled>Use my wallet</button></p>
+      </form>
+      <p id="hold-note" role="status"></p>
+      <div id="hold-out" hidden></div>
+      <p class="fine hold-limits">We judge one simple reason for all of them: it keeps earning more. If you hold something for another reason, change it. Shares in a normal Robinhood account are not on the chain, so they are not in this list. This is not advice.</p>
     </div>
   </section>
 
@@ -394,6 +413,7 @@
   <div class="grip" aria-hidden="true"></div>
   <a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words</span></a>
   <a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span></a>
+  <a href="#wallet" data-go="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><strong>Check my wallet</strong><span>Is each thing you hold still earning more?</span></a>
   <a href="#replay" data-go="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><strong>Replay the past</strong><span>What if you had sold when the reason died?</span></a>
   <a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>By the hour, paid in ETH</span></a>
   <p><a href="https://orsako.com/">Home page</a><a href="https://orsako.com/docs">Docs</a><a href="https://orsako.com/how-it-works">How it works</a><a href="https://orsako.com/privacy">Privacy</a><a href="https://x.com/orsakoRH" target="_blank" rel="me noopener noreferrer">Orsako on X</a><a href="https://github.com/Orsakoteam/orsako-checker" target="_blank" rel="me noopener noreferrer">GitHub</a></p>

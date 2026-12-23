@@ -15,6 +15,9 @@ import { makeClient } from "../src/chain.ts";
 import { makeHolders } from "../src/token/holder.ts";
 import { payTo, paymentsTo } from "../src/token/payment.ts";
 import { readToken } from "../src/token/settings.ts";
+import { politeGet } from "../src/catalog/get.ts";
+import { readChain, readHoldings, readPrices } from "../src/wallet/holdings.ts";
+import { readTokens } from "../src/wallet/tokens.ts";
 
 // The chat behind /api/chat. It needs OPENROUTER_API_KEY and the built dist/data.json.
 const at = (path: string) => new URL(`../${path}`, import.meta.url);
@@ -131,6 +134,8 @@ function board() {
   }) };
 }
 
+const onChain = readChain(makeClient(), readTokens().tokens), prices = readPrices(politeGet(50, 8));
+
 catalog.size().catch(() => console.error("DefiLlama did not answer. Crypto will be tried again."));
 makeChatServer({
   desk: { find: (q) => catalog.find(q), numbers, rent: catalog.rent },
@@ -140,6 +145,7 @@ makeChatServer({
   ...holders(),
   ...board(),
   source,
+  wallet: (address) => readHoldings(address, onChain, prices),
   ...(follow ? { follow } : {}),
   report: (said) => {
     // Nobody may fill our disk with reports.

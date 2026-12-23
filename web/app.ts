@@ -7,6 +7,7 @@ import { button, calm, chips, copyable, el, flip, menu, moveMarker, once, play, 
 import { makeRope } from "./rope.ts";
 import { setUpHolder } from "./holder.ts";
 import { setUpBoard } from "./board.ts";
+import { setUpHoldings } from "./holdings.ts";
 import { setUpRent } from "./rent.ts";
 import { setUpReplay } from "./replay.ts";
 import { setUpWallet } from "./wallet.ts";
@@ -106,11 +107,14 @@ function start(data: Data) {
   async function load(ids: string[]): Promise<Source | undefined> {
     const found = () => ids.map(findSource).filter((s) => s !== undefined), have = found();
     if (have.length === ids.length || have[0]?.periods.at(-1)?.growthPct !== undefined) return readable(have);
+    await ask(ids);
+    return readable(found());
+  }
+  async function ask(ids: string[]): Promise<void> {
     const res = await fetch("/api/numbers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
     const body = (await res.json()) as { sources?: Source[]; error?: string };
     if (!res.ok) throw new Error(body.error);
     body.sources!.forEach(add);
-    return readable(found());
   }
   const trouble = (e: unknown) => (e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError) && e.message) || "The numbers did not load. Check your connection and try again.";
 
@@ -835,6 +839,7 @@ function start(data: Data) {
     openView("check");
     void openFrom(id);
   };
+  setUpHoldings({ find: findSource, ask, keep, kept: (asset) => kept.some((k) => (catalogId(k.reason.evidence) ?? k.sourceId).startsWith(`${asset}|`)), change: (asset) => openAsset(asset) });
   if (asked) {
     history.replaceState(null, "", "#check");
     void openFrom(asked, wished);
@@ -930,7 +935,7 @@ function setUpConnect() {
   });
 }
 
-/** The app has eight views. The address says which one is open, so Back works and a view can be linked to. */
+/** The app has nine views. The address says which one is open, so Back works and a view can be linked to. */
 const tabs = [...$("tabs").querySelectorAll<HTMLAnchorElement>("a")], marker = $("tabs").querySelector<HTMLElement>(".marker")!;
 function openView(name: string, remember = true) {
   // "/app#script" and "/app#contract" mean a way to connect.

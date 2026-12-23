@@ -53,6 +53,9 @@ export function judge(reason: Reason, periods: Period[], today: string): Verdict
   return verdict ?? { status: "UNKNOWN", why: "No period to judge yet." };
 }
 
+/** A reason kept on this day is judged on the two newest numbers that can be compared. Without two of them it is `today`. */
+export const beforeLastTwo = (periods: Period[], today: string): string => periods.filter((p) => p.knownOn <= today && p.growthPct !== undefined).at(-2)?.knownOn ?? today;
+
 /**
  * About when the next number comes out: one period later, with the delay this source had before.
  * A quarter takes the delay of the same quarter a year ago, because yearly reports come out later.

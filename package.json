@@ -25,6 +25,7 @@
     "chat": "node --env-file-if-exists=.env scripts/chat.ts",
     "mcp": "node scripts/mcp.ts",
     "companies": "node scripts/companies.ts",
+    "tokens": "node scripts/tokens.ts",
     "agent:mcp": "node --env-file-if-exists=.env src/agent/mcp.ts",
     "pretest": "forge build --quiet"
   },

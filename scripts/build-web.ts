@@ -19,7 +19,7 @@ const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
 const PAGES = ["check", "ask-ai", "agents", "gpu", "public-reasons", "build", "privacy", "how-it-works", "roadmap", "token", "docs"];
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder", "replay", "board"];
+const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder", "replay", "board", "holdings"];
 const FONT = "node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2";
 
 // Scripts, styles and the font carry this mark in their address, so a browser may keep them for good. New code gets a new mark.
