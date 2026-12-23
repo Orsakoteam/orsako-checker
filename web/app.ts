@@ -930,14 +930,7 @@ function setUpConnect() {
 
 /** The app has seven views. The address says which one is open, so Back works and a view can be linked to. */
 const tabs = [...$("tabs").querySelectorAll<HTMLAnchorElement>("a")], marker = $("tabs").querySelector<HTMLElement>(".marker")!;
-/** The Android app from Google Play may not sell a cloud service or use a wallet, so there those parts are left out. */
-const store = new URLSearchParams(location.search).get("store") ?? sessionStorage.getItem("orsako.store");
-if (store === "play") {
-  sessionStorage.setItem("orsako.store", store);
-  document.documentElement.dataset["store"] = store;
-}
 function openView(name: string, remember = true) {
-  if (store === "play" && name === "rent-gpu") name = "start";
   // "/app#script" and "/app#contract" mean a way to connect.
   const way = document.getElementById(`t-${name}`), id = way ? "connect" : document.getElementById(name)?.hasAttribute("data-view") ? name : name.startsWith("asset=") ? "check" : "start", view = $(id);
   way?.click();

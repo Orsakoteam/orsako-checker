@@ -223,3 +223,23 @@ test("a holder's pass opens the stronger AIs and its own budget, and a bad pass 
     assert.equal((await sign({ address: `0x${"a".repeat(40)}`, at: 1, signature: `0x${"a".repeat(130)}` })).status, 200);
   });
 });
+
+test("keeps an answer only when someone reports it", async () => {
+  const kept: object[] = [], said = { model: "m", question: "q", answer: "wrong" };
+  const server = makeChatServer({ desk, rents: async () => [], source: async () => xyz, call: async () => ({ message: { content: "ok" }, usd: 0 }), loadSpend: () => undefined, saveSpend: () => {}, dailyUsd: 1, perVisitor: 5, report: (r) => kept.push(r) });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const post = (body: object, site = "same-origin") => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/report`, { method: "POST", headers: { "Content-Type": "application/json", "Sec-Fetch-Site": site }, body: JSON.stringify(body) }).then((r) => r.status);
+  try {
+    assert.equal(await post(said, "cross-site"), 403);
+    assert.equal(await post({ ...said, answer: "" }), 400);
+    assert.deepEqual(kept, []);
+    assert.equal(await post(said), 200);
+    assert.deepEqual(kept, [said]);
+    for (let i = 0; i < 18; i++) await post(said);
+    assert.equal(await post(said), 200);
+    assert.equal(await post(said), 429);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+});

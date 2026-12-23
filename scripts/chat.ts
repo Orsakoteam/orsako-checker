@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import type { Asset } from "../src/catalog/catalog.ts";
 import { openCatalog } from "../src/catalog/open.ts";
@@ -77,6 +77,7 @@ const follow = notifyKey ? makeFollow({
     renameSync(draft, followers);
   },
 }) : undefined;
+const reports = at("chat-state/reports.jsonl");
 if (follow) setInterval(() => void follow.tick().then((n) => {
   if (n.sent + n.gone + n.failed) console.log(`messages: ${n.sent} sent, ${n.gone} ended, ${n.failed} failed`);
 }).catch((e: Error) => console.error("messages failed:", e.message.slice(0, 100))), 3_600_000);
@@ -106,6 +107,12 @@ makeChatServer({
   ...holders(),
   source,
   ...(follow ? { follow } : {}),
+  report: (said) => {
+    // Nobody may fill our disk with reports.
+    if (existsSync(reports) && statSync(reports).size > 20_000_000) return console.error("The list of reported answers is full.");
+    appendFileSync(reports, JSON.stringify({ on: new Date().toISOString().slice(0, 10), ...said }) + "\n");
+    console.log("An answer was reported.");
+  },
   call: async (model, request) => {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
