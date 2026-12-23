@@ -96,8 +96,10 @@ async function publish() {
   if (bad) console.log(`CHECK  ${bad} paid requests do not look like ours and were left out`);
   // Which payment belongs to which asset, kept on this computer. A changed list can then not use one twice.
   const used = new Map(existsSync(at(usedList)) ? Object.entries(json<Record<string, string>>(usedList)) : []);
-  const keep = (tx: string, k: string) => void (used.has(tx) || used.set(tx, k));
-  for (const tx of refunds) keep(tx, "sent back");
+  const write = () => void (roles.owner && used.size && writeFileSync(at(usedList), JSON.stringify(Object.fromEntries(used))));
+  // Money that goes back never counts again, whatever it was for. Written even without --send, before anyone sends it back.
+  for (const tx of refunds) used.set(tx.toLowerCase(), "sent back");
+  write();
   const there = new Set(existing.map((s) => s.key)), token = readToken(), catalog = openCatalog();
   const numbers = async (asset: string) => {
     const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
@@ -114,13 +116,13 @@ async function publish() {
         console.log(`PAID   ${evidence.name}, ${r.key}, with ${r.tx}`);
       }
       wanted.push({ key: r.key, evidence, periods: await fetchPeriods(evidence) });
-      keep(r.tx, r.key);
+      if (!used.has(r.tx)) used.set(r.tx, r.key);
     } catch (e) {
       console.log(`CHECK  ${name} was left out: ${(e as Error).message.slice(0, 120)}`);
     }
   }
   // Written before anything is sent, so that a crash cannot lose it.
-  if (send && roles.owner && used.size) writeFileSync(at(usedList), JSON.stringify(Object.fromEntries(used)));
+  if (send) write();
   const { calls, lines, warnings, held } = planCalls(wanted, existing, roles, process.argv.includes("--force"));
   for (const line of lines) console.log(line);
   for (const w of warnings) console.log(`CHECK  ${w}`);
