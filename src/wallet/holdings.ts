@@ -41,8 +41,16 @@ export const readChain = (chain: Client, tokens: Token[]): ReadChain => async (a
   if (unread > MOST_UNREAD) throw new Error(`${unread} tokens did not answer`);
   const stocks = held.filter((h) => h.token.kind === "stock" || h.token.kind === "fund");
   if (stocks.length) {
-    const said = await chain.multicall({ multicallAddress: MULTICALL, batchSize: 0, allowFailure: false, contracts: stocks.map((h) => ({ address: getAddress(h.token.address), abi: stockAbi, functionName: "uiMultiplier" as const })) });
-    stocks.forEach((h, i) => (h.perToken = said[i]!));
+    const said = await chain.multicall({ multicallAddress: MULTICALL, batchSize: 0, contracts: stocks.map((h) => ({ address: getAddress(h.token.address), abi: stockAbi, functionName: "uiMultiplier" as const })) });
+    stocks.forEach((h, i) => {
+      const a = said[i]!;
+      if (a.status === "success") h.perToken = a.result;
+      else {
+        // Without it we would show a wrong number of shares.
+        unread++;
+        held.splice(held.indexOf(h), 1);
+      }
+    });
   }
   return { held, unread };
 };

@@ -55,6 +55,16 @@ test("a few silent tokens are counted, but a chain that does not answer is an er
   await assert.rejects(readChain(chain(25), tokens)(WHO), /did not answer/);
 });
 
+test("a stock token that does not say how many shares it is worth is left out, and the rest still comes", async () => {
+  const tokens = [token(1, { kind: "stock", asset: "stock:1" }), token(2, { kind: "stock", asset: "stock:2" })];
+  const chain = {
+    getBalance: async () => 0n,
+    multicall: async (o: { contracts: { functionName: string }[] }) => o.contracts.map((c, i) => (c.functionName === "balanceOf" ? { status: "success", result: E18 } : i === 0 ? { status: "failure" } : { status: "success", result: 3n * E18 })),
+  } as unknown as Parameters<typeof readChain>[0];
+  const r = await readChain(chain, tokens)(WHO);
+  assert.deepEqual([r.held.map((h) => [h.token.symbol, h.perToken]), r.unread], [[["T2", 3n * E18]], 1]);
+});
+
 test("the two newest numbers decide: one miss weakens, two in a row kill", () => {
   const of = (...growth: (number | undefined)[]) => growth.map((g, i): Period => ({ end: `2026-0${i + 1}-28`, knownOn: `2026-0${i + 2}-02`, usd: 1, ...(g === undefined ? {} : { growthPct: g }), proofUrl: "" }));
   const reason = { asset: "X", statement: "", evidence: { source: "llama", slug: "x", name: "X", measure: "revenue" }, test: { metric: "growthPct", above: 0 }, failuresToKill: 2, expiresOn: "2027-12-01" } as unknown as Reason;

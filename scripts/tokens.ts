@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { erc20Abi, getAddress } from "viem";
+import { erc20Abi, getAddress, parseAbi, toEventSelector, toHex, zeroHash, type Address } from "viem";
 import { politeGet } from "../src/catalog/get.ts";
 import { loadProjects } from "../src/catalog/crypto.ts";
 import type { Company } from "../src/catalog/catalog.ts";
@@ -13,9 +13,16 @@ type Listed = { address: string; symbol: string; name: string; decimals: number 
 type Coin = { id: string; platforms: Record<string, string | null> };
 type Protocols = { protocols: { name: string; geckoId?: string | null; parentProtocol?: string | null }[]; parentProtocols: { id: string; gecko_id?: string | null }[] };
 
-/** Every stock token that Robinhood made runs on the code behind this one address. A copy with the same name does not. */
-const STOCK_CODE = "0xe10b6f6b275de231345c20d14ab812db62151b00";
-const BEACON = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
+/**
+ * Robinhood's registry says who may create units of its stock tokens. Anyone can copy the code and the name, so a token
+ * counts as real only when it runs the same code and an address with that right created units of it.
+ */
+const REGISTRY = "0xe10b6f6B275de231345c20D14Ab812db62151b00", REAL_ONE = "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC";
+const MINTER = "0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6";
+const registryAbi = parseAbi(["function hasRole(bytes32 role, address account) view returns (bool)"]);
+const created = toEventSelector("Transfer(address,address,uint256)");
+/** The chain gives at most this many blocks of history at a time. */
+const BLOCKS = 9_999_999n;
 const STOCK_NAME = " • Robinhood Token";
 /** The list cuts names at 60 letters, so the ending can be there in part or not at all. */
 const LONGEST = 60;
@@ -56,16 +63,52 @@ for (let i = 0; i < wanted.length; i += 150) {
     if (typeof symbol === "string" && symbol && typeof decimals === "number") facts.set(t.address, { symbol, decimals });
   });
 }
-const named = wanted.filter((t) => saysStock(t.name) || t.name.length >= LONGEST), code = new Map<string, string>();
-for (let i = 0; i < named.length; i += 20)
-  await Promise.all(named.slice(i, i + 20).map(async (t) => code.set(t.address, `0x${(await chain.getStorageAt({ address: getAddress(t.address), slot: BEACON }))?.slice(-40)}`)));
+const named = wanted.filter((t) => saysStock(t.name) || t.name.length >= LONGEST);
 
+/** The chain answers "too many requests" now and then. Waiting is enough. */
+async function patient<T>(ask: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await ask();
+    } catch (e) {
+      if (attempt >= 6) throw e;
+      await new Promise((r) => setTimeout(r, 1_000 * 2 ** attempt));
+    }
+  }
+}
+const rights = new Map<string, Promise<boolean>>();
+function mayCreate(who: Address | null): Promise<boolean> {
+  if (!who) return Promise.resolve(false);
+  if (!rights.has(who)) rights.set(who, patient(() => chain.readContract({ address: REGISTRY, abi: registryAbi, functionName: "hasRole", args: [MINTER, who] })));
+  return rights.get(who)!;
+}
+const newest = await chain.getBlockNumber(), realCode = await chain.getCode({ address: REAL_ONE });
+if (!realCode) throw new Error("The stock token we compare with has no code");
+async function isReal(address: Address): Promise<boolean> {
+  if ((await patient(() => chain.getCode({ address }))) !== realCode) return false;
+  for (let to = newest; to > 0n; to -= BLOCKS) {
+    const from = to > BLOCKS ? to - BLOCKS + 1n : 0n;
+    const logs = await patient(() => chain.request({ method: "eth_getLogs", params: [{ address, topics: [created, zeroHash], fromBlock: toHex(from), toBlock: toHex(to) }] }));
+    const hash = logs.at(-1)?.transactionHash;
+    if (!hash) continue;
+    const tx = await patient(() => chain.getTransaction({ hash }));
+    return (await mayCreate(tx.from)) || (await mayCreate(tx.to));
+  }
+  return false;
+}
+const real = new Set<string>(), waiting = [...named];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let t = waiting.shift(); t; t = waiting.shift()) if (await isReal(getAddress(t.address))) real.add(t.address);
+}));
+
+const tickers = new Set<string>();
 for (const t of named) {
   const fact = facts.get(t.address);
-  if (!fact || code.get(t.address) !== STOCK_CODE) {
+  if (!fact || !real.has(t.address) || tickers.has(fact.symbol)) {
     if (saysStock(t.name)) leftOut.push(t.symbol);
     continue;
   }
+  tickers.add(fact.symbol);
   const cik = cikOf.get(fact.symbol), fund = /^et/i.test(stocks[fact.symbol] ?? "");
   tokens.push({ address: t.address.toLowerCase(), kind: fund ? "fund" : "stock", asset: fund || cik === undefined ? null : `stock:${cik}`, ...fact, name: saysStock(t.name) ? t.name.slice(0, t.name.lastIndexOf(" •")) : t.name });
   stockTokens.add(t.address);
