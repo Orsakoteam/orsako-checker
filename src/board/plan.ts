@@ -17,7 +17,7 @@ const MAX_JUMP = 10;
 export type Call = { by: "owner" | "publisher"; data: Hex };
 export type Roles = { owner: boolean; publisher: boolean };
 
-const looksWrong = (usd: number, before: number | undefined) =>
+export const looksWrong = (usd: number, before: number | undefined) =>
   usd <= 0 || (before !== undefined && before > 0 && (usd > before * MAX_JUMP || usd < before / MAX_JUMP));
 
 /** The board stores whole numbers, so an hourly price goes on it for 1,000 hours. */

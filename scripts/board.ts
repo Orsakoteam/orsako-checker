@@ -4,7 +4,8 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { boardAbi } from "../src/board/abi.ts";
 import { bundle, planCalls, readBoard, type SourceData } from "../src/board/plan.ts";
 import { makeClient, robinhoodChain } from "../src/chain.ts";
-import { fetchAllPeriods, sourceId } from "../src/reasons/fetch.ts";
+import { paidFor, type Request } from "../src/board/requests.ts";
+import { fetchAllPeriods, fetchPeriods, sourceId } from "../src/reasons/fetch.ts";
 import type { Reason } from "../src/reasons/types.ts";
 
 // Nothing is sent without --send. Until then every command only reads and estimates.
@@ -82,10 +83,21 @@ async function rolesOf(address: Address | null) {
 
 async function publish() {
   const roles = await rolesOf(config.address);
-  const reasons = json<Reason[]>("data/reasons.json");
+  const reasons = json<Reason[]>("data/reasons.json"), ours = new Set(reasons.map((r) => sourceId(r.evidence)));
   const [periods, existing] = await Promise.all([fetchAllPeriods(reasons.map((r) => r.evidence)), readBoard(client, config.address)]);
   const wanted: SourceData[] = [...new Map(reasons.map((r) => [sourceId(r.evidence), r.evidence]))]
     .map(([k, evidence]) => ({ key: k, evidence, periods: periods.get(k) ?? [] }));
+  // Assets that visitors paid for. One of them failing must not stop the others or our own list.
+  const asked = existsSync(at("chat-state/board-requests.json")) ? paidFor(json<Request[]>("chat-state/board-requests.json")).filter((r) => !ours.has(r.key)) : [];
+  const there = new Set(existing.map((s) => s.key));
+  for (const r of asked) {
+    if (!there.has(r.key) && !roles.owner) console.log(`WAITS  ${r.name}: paid for. The owner adds it with npm run board:requests`);
+    else try {
+      wanted.push({ key: r.key, evidence: r.evidence, periods: await fetchPeriods(r.evidence) });
+    } catch (e) {
+      console.log(`CHECK  ${r.name}: its numbers did not load. ${(e as Error).message.slice(0, 80)}`);
+    }
+  }
   const { calls, lines, warnings, held } = planCalls(wanted, existing, roles, process.argv.includes("--force"));
   for (const line of lines) console.log(line);
   for (const w of warnings) console.log(`CHECK  ${w}`);

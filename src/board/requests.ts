@@ -1,0 +1,118 @@
+import { timingSafeEqual } from "node:crypto";
+import { formatUnits } from "viem";
+import { judge } from "../reasons/judge.ts";
+import type { Evidence, Period } from "../reasons/types.ts";
+import type { Payment } from "../token/payment.ts";
+import { looksWrong } from "./plan.ts";
+
+/**
+ * "Put an asset on the public board", paid in $ORS. A visitor pays for the record and never for the result:
+ * the numbers come from the same public sources as all others, and nothing here can change a status.
+ *
+ * The key that can add a source is not on the server. A paid request waits until the owner runs
+ * `npm run board:requests` on their own computer. From then on the daily job keeps its numbers up to date.
+ */
+export type Request = {
+  id: string; secret: string; stage: "waiting" | "paid" | "refund"; key: string; name: string; ticker: string | null; evidence: Evidence;
+  /** The exact amount in the smallest unit. Different for every request. */
+  wei: string; made: number; tx?: string; payer?: string; paid?: number; why?: string;
+};
+export class RequestError extends Error {}
+export type RequestOptions = {
+  token: string; payTo: string;
+  /** Whole $ORS. A fixed number, so no market price can be pushed to pay less. */
+  price: number;
+  payment: (tx: string, token: { address: string; amount: bigint }) => Promise<Payment | undefined>;
+  /** The revenue of an asset. Its errors are for the visitor. */
+  numbers: (asset: string) => Promise<{ key: string; ticker: string | null; evidence: Evidence; periods: Period[] }>;
+  /** The keys of all sources on the board now. */
+  onBoard: () => Promise<ReadonlySet<string>>;
+  load: () => Request[]; save: (all: Request[]) => void;
+  random: (bytes: number) => string; now?: () => number;
+};
+
+const DAY = 86_400_000;
+const LEAST_PERIODS = 6;
+
+export function makeRequests(o: RequestOptions) {
+  const now = o.now ?? Date.now, all = new Map(o.load().map((r) => [r.id, r])), busy = new Set<string>();
+  const save = () => o.save([...all.values()]);
+  const taken = (key: string, but?: string) => [...all.values()].some((r) => r.key === key && r.stage === "paid" && r.id !== but);
+
+  function find(id: string, secret: string): Request {
+    const r = all.get(id), given = Buffer.from(secret), right = Buffer.from(r?.secret ?? "");
+    if (!r || given.length !== right.length || !timingSafeEqual(given, right)) throw new RequestError("We do not know this request.");
+    return r;
+  }
+  async function look(r: Request) {
+    return {
+      id: r.id, name: r.name, ticker: r.ticker, measure: r.evidence.measure,
+      stage: r.stage === "paid" && (await o.onBoard()).has(r.key) ? "done" as const : r.stage,
+      ...(r.stage === "waiting" ? { payTo: o.payTo, token: o.token, wei: r.wei, amount: formatUnits(BigInt(r.wei), 18) } : {}),
+      ...(r.why ? { why: r.why } : {}),
+    };
+  }
+
+  return {
+    offer: { open: true, price: o.price },
+
+    /** Everything that could go wrong is checked here, before anyone pays. */
+    async quote(asset: string) {
+      const { key, ticker, evidence, periods } = await o.numbers(asset), name = evidence.name;
+      const today = new Date(now()).toISOString().slice(0, 10), known = periods.filter((p) => p.knownOn <= today);
+      // The board and its daily job read these two only.
+      if (!(evidence.source === "llama" || (evidence.source === "sec" && !evidence.every && !evidence.currency)))
+        throw new RequestError(`${name} does not publish quarterly numbers in dollars, so the board cannot hold it.`);
+      if ((await o.onBoard()).has(key)) throw new RequestError(`${name} is on the board already. You do not have to pay for it.`);
+      if (taken(key)) throw new RequestError(`Someone has paid for ${name} already. It will be on the board soon.`);
+      if (known.length < LEAST_PERIODS) throw new RequestError(`${name} has too little history: ${known.length} of the ${LEAST_PERIODS} periods we need.`);
+      const probe = { id: "probe", asset: "", statement: "", evidence, test: { metric: "growthPct" as const, above: 0 }, failuresToKill: 99, registeredOn: today, expiresOn: "9999-12-31" };
+      if (judge(probe, known, today).status === "UNKNOWN") throw new RequestError(`The numbers of ${name} are too old or incomplete right now.`);
+      if (known.slice(-LEAST_PERIODS + 1).some((p, i) => looksWrong(p.usd, known.at(-LEAST_PERIODS + i)!.usd)))
+        throw new RequestError(`The numbers of ${name} jump so much that a person has to look first. Write to us on X.`);
+
+      for (const r of all.values()) if (r.stage === "waiting" && now() - r.made > 7 * DAY) all.delete(r.id);
+      const used = new Set([...all.values()].map((r) => r.wei));
+      let wei: string;
+      // The tail tells requests apart. It always ends in 1, and amounts for renting never do, so one payment cannot pay for both.
+      do wei = String(BigInt(o.price) * 10n ** 18n + BigInt(1 + (Number.parseInt(o.random(4), 16) % 999_999)) * 10n ** 6n + 1n); while (used.has(wei));
+      const r: Request = { id: o.random(8), secret: o.random(24), stage: "waiting", key, name, ticker, evidence, wei, made: now() };
+      all.set(r.id, r);
+      save();
+      const last = known.at(-1)!;
+      return { ...(await look(r)), secret: r.secret, newest: { end: last.end, usd: last.usd, proofUrl: last.proofUrl } };
+    },
+
+    async pay(id: string, secret: string, tx: string) {
+      const r = find(id, secret), hash = tx.toLowerCase();
+      if (r.stage !== "waiting") return look(r);
+      if (!/^0x[0-9a-f]{64}$/.test(hash)) throw new RequestError("That is not a transaction hash.");
+      const spent = () => [...all.values()].some((x) => x.tx === hash);
+      if (spent()) throw new RequestError("This payment is already used.");
+      if (busy.has(r.id)) return { ...(await look(r)), pending: true };
+      busy.add(r.id);
+      try {
+        const p = await o.payment(hash, { address: o.token, amount: BigInt(r.wei) });
+        if (!p) return { ...(await look(r)), pending: true };
+        if (!p.ok) throw new RequestError("This payment failed on the chain. No money was taken.");
+        if (p.to?.toLowerCase() !== o.payTo.toLowerCase()) throw new RequestError("This payment did not reach our address.");
+        if (p.value !== BigInt(r.wei)) throw new RequestError("This payment has another amount than this request.");
+        if (p.at < r.made - 120_000) throw new RequestError("This payment is older than the request.");
+        if (spent()) throw new RequestError("This payment is already used.");
+        // Two people can pay for the same asset at the same time. The second one gets their $ORS back.
+        const late = taken(r.key, r.id);
+        Object.assign(r, { tx: hash, payer: p.from, paid: now(), stage: late ? "refund" : "paid" }, late ? { why: `Someone else paid for ${r.name} a moment earlier. We send your $ORS back.` } : {});
+        all.set(r.id, r);
+        save();
+        console.log(late ? `board ${r.id}: WE OWE ${formatUnits(BigInt(r.wei), 18)} $ORS to ${r.payer}` : `board ${r.id}: paid for ${r.key}`);
+        return look(r);
+      } finally {
+        busy.delete(r.id);
+      }
+    },
+    look: async (id: string, secret: string) => look(find(id, secret)),
+  };
+}
+export type Requests = ReturnType<typeof makeRequests>;
+/** What the owner's computer and the daily job need to know, without the secrets of the visitors. */
+export const paidFor = (all: Request[]) => all.filter((r) => r.stage === "paid").map(({ key, name, evidence }) => ({ key, name, evidence }));

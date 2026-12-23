@@ -2,6 +2,8 @@ import { createHmac, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import { z } from "zod";
 import { answer, type Complete, type Desk, type Source } from "./answer.ts";
+import { RequestError, type Requests } from "../board/requests.ts";
+import { CatalogError } from "../catalog/get.ts";
 import type { State } from "../gpu/state.ts";
 import { MOST_IDS, type Follow } from "../notify/follow.ts";
 import { isPushAddress } from "../notify/push.ts";
@@ -25,6 +27,8 @@ export type Options = {
   follow?: Follow;
   /** Keeps an answer that someone reported, with its question. */
   report?: (said: { model: string; question: string; answer: string }) => void;
+  /** Asking for an asset on the public board, when that is open. */
+  board?: Requests;
   /** What $ORS holders get, once the token exists. */
   holders?: { who: Holders; messages: number; dailyUsd: number };
   loadSpend: () => Spend | undefined;
@@ -50,6 +54,8 @@ const Address = z.string().refine(isPushAddress);
 const Ends = z.object({ address: Address, ends: z.record(Id, z.iso.date()).refine((e) => Object.keys(e).length <= MOST_IDS) });
 
 const Wallet = z.object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/) });
+const AskedFor = z.object({ asset: z.string().trim().min(1).max(80) });
+const Paid = z.object({ id: z.string().max(40), secret: z.string().max(80), tx: z.string().trim().max(80).optional() });
 const Signed = z.object({ ...Wallet.shape, at: z.number().int().positive().max(8e15), signature: z.string().regex(/^0x([0-9a-fA-F]{2}){64,4000}$/) });
 
 /** The AI company turned the call down before any work, so it costs nothing. After a timeout nobody knows, and the call counts in full. */
@@ -79,7 +85,7 @@ export function makeChatServer(o: Options) {
   let spend: Spend = o.loadSpend() ?? { day: today(), usd: 0 };
   const reserved = { usd: 0, held: 0 };
   let active = 0, secret = randomBytes(32);
-  let visits = new Map<string, number>(), reads = new Map<string, number>(), wakes = new Map<string, number>(), quotes = new Map<string, number>(), looks = new Map<string, number>(), signs = new Map<string, number>(), follows = new Map<string, number>(), reports = new Map<string, number>();
+  let visits = new Map<string, number>(), reads = new Map<string, number>(), wakes = new Map<string, number>(), quotes = new Map<string, number>(), asks = new Map<string, number>(), looks = new Map<string, number>(), signs = new Map<string, number>(), follows = new Map<string, number>(), reports = new Map<string, number>();
 
   function newDay() {
     if (spend.day === today()) return;
@@ -88,6 +94,7 @@ export function makeChatServer(o: Options) {
     reads = new Map();
     wakes = new Map();
     quotes = new Map();
+    asks = new Map();
     looks = new Map();
     follows = new Map();
     reports = new Map();
@@ -139,10 +146,12 @@ export function makeChatServer(o: Options) {
         if (!o.follow) throw new Refusal(404, "Not found.");
         return void send(200, { key: o.follow.key });
       }
+      if (req.url === "/api/board" && req.method === "GET") return void send(200, o.board?.offer ?? { open: false });
+      const board = /^\/api\/board\/(quote|pay|look)$/.exec(req.url ?? "")?.[1];
       const notify = req.url === "/api/notify" || req.url === "/api/notify/off";
       const order = /^\/api\/rent\/(quote|pay|look|stop)$/.exec(req.url ?? "")?.[1];
       const holder = (req.url === "/api/holder" || req.url === "/api/holder/text") && o.holders;
-      if (!order && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
+      if (!order && !(board && o.board) && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
       if (req.method !== "POST") throw new Refusal(405, "Not allowed.");
       // Stops other websites from spending our budget through their visitors.
       if (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers["content-type"]?.startsWith("application/json")) throw new Refusal(403, "Use the chat on our page.");
@@ -154,6 +163,16 @@ export function makeChatServer(o: Options) {
         else countVisitor(req, looks, 20_000, "Too many requests today. It resets at 00:00 UTC.");
         const r = await o.rental(order, raw as object);
         return void send(r.status, r.body);
+      }
+      if (board && o.board) {
+        newDay();
+        if (board === "quote") countVisitor(req, asks, 30, "You have asked for enough assets today. It resets at 00:00 UTC.");
+        else countVisitor(req, looks, 20_000, "Too many requests today. It resets at 00:00 UTC.");
+        const asset = AskedFor.safeParse(raw), known = Paid.safeParse(raw);
+        if (board === "quote" ? !asset.success : !known.success) throw new Refusal(400, "That request cannot be read.");
+        if (board === "quote") return void send(200, await o.board.quote(asset.data!.asset));
+        const { id, secret, tx } = known.data!;
+        return void send(200, await (board === "pay" ? o.board.pay(id, secret, tx ?? "") : o.board.look(id, secret)));
       }
       if (notify && o.follow) {
         newDay();
@@ -217,11 +236,13 @@ export function makeChatServer(o: Options) {
       counted = true;
       send(200, await answer(body.data.messages, o.desk, today(), own ? own.ask : paid([...MODELS, ...HOLDER_MODELS].find((m) => m.id === body.data.model)!, held ? "held" : "usd")));
     } catch (e) {
-      if (!(e instanceof Refusal || e instanceof HolderError)) console.error("chat failed:", e instanceof z.ZodError ? "unexpected reply shape" : (e as Error).message.slice(0, 100));
+      const answerable = e instanceof RequestError || (e instanceof CatalogError && req.url === "/api/board/quote");
+      if (!(e instanceof Refusal || e instanceof HolderError || answerable)) console.error("chat failed:", e instanceof z.ZodError ? "unexpected reply shape" : (e as Error).message.slice(0, 100));
       if (e instanceof Refusal) send(e.status, { error: e.message });
       // 401 tells the page to forget its pass.
+      else if (answerable) send(409, { error: e.message });
       else if (e instanceof HolderError) send(401, { error: e.message });
-      else send(502, { error: req.url?.startsWith("/api/rent/") ? "Renting cannot be reached right now. If you have paid, your order is safe. Try again in a minute." : req.url === "/api/rents" ? "Today's prices did not load. Try again in a minute." : req.url === "/api/private" ? "The private AI cannot be reached right now. The other AIs still work." : "This AI did not answer. Try again or choose another AI." });
+      else send(502, { error: req.url?.startsWith("/api/board/") ? "The board cannot be reached right now. If you have paid, your request is safe. Try again in a minute." : req.url?.startsWith("/api/rent/") ? "Renting cannot be reached right now. If you have paid, your order is safe. Try again in a minute." : req.url === "/api/rents" ? "Today's prices did not load. Try again in a minute." : req.url === "/api/private" ? "The private AI cannot be reached right now. The other AIs still work." : "This AI did not answer. Try again or choose another AI." });
     } finally {
       if (counted) active--;
     }

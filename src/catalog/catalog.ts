@@ -175,6 +175,6 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
     return [...stocks.map(strip), ...list.map((p) => asAsset(p, list)), ...gpus];
   }
 
-  return { find, resolve, numbers, all, rent, rents, size: async () => ({ stocks: stocks.length, crypto: (await projects()).length, gpus: gpus.length }) };
+  return { find, resolve, numbers, projects, all, rent, rents, size: async () => ({ stocks: stocks.length, crypto: (await projects()).length, gpus: gpus.length }) };
 }
 export type Catalog = ReturnType<typeof makeCatalog>;

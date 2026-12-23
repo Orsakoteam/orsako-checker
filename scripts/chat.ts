@@ -9,8 +9,11 @@ import { makeChatServer, NotCharged, MAX_TOKENS, type Spend } from "../src/chat/
 import { makeFollow, type Followers } from "../src/notify/follow.ts";
 import { makeSender } from "../src/notify/push.ts";
 import { erc20Abi, getAddress, parseUnits } from "viem";
+import { readBoard } from "../src/board/plan.ts";
+import { makeRequests, type Request } from "../src/board/requests.ts";
 import { makeClient } from "../src/chain.ts";
 import { makeHolders } from "../src/token/holder.ts";
+import { paymentsTo } from "../src/token/payment.ts";
 import { readToken } from "../src/token/settings.ts";
 
 // The chat behind /api/chat. It needs OPENROUTER_API_KEY and the built dist/data.json.
@@ -98,6 +101,32 @@ function holders() {
   return { holders: { who, messages, dailyUsd: Number(process.env["CHAT_HOLDER_DAILY_USD"] ?? 1) } };
 }
 
+/** Asking for an asset on the public board. Closed until data/token.json opens it. */
+function board() {
+  const config = JSON.parse(readFileSync(at("board.config.json"), "utf8")) as { address: `0x${string}` | null };
+  if (!token.address || !token.board.open || !config.address) return {};
+  const chain = makeClient(), file = at("chat-state/board-requests.json"), draft = at("chat-state/board-requests.tmp"), address = config.address;
+  const payTo = getAddress(process.env["RENT_PAY_TO"] ?? "0x04e2c7f699661fBD679A89E6442d286785a180Fe");
+  let seen: { at: number; keys: Set<string> } | undefined;
+  return { board: makeRequests({
+    token: token.address, price: token.board.price, payTo, payment: paymentsTo(chain, payTo),
+    numbers: async (asset) => {
+      const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
+      return { key: sourceId(evidence), ticker: found.ticker, evidence, periods };
+    },
+    onBoard: async () => {
+      if (!seen || Date.now() - seen.at > 300_000) seen = { at: Date.now(), keys: new Set((await readBoard(chain, address)).map((s) => s.key)) };
+      return seen.keys;
+    },
+    load: () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Request[] : []),
+    save: (all) => {
+      writeFileSync(draft, JSON.stringify(all), { mode: 0o600 });
+      renameSync(draft, file);
+    },
+    random: (bytes) => randomBytes(bytes).toString("hex"),
+  }) };
+}
+
 catalog.size().catch(() => console.error("DefiLlama did not answer. Crypto will be tried again."));
 makeChatServer({
   desk: { find: (q) => catalog.find(q), numbers, rent: catalog.rent },
@@ -105,6 +134,7 @@ makeChatServer({
   ...(ownUrl ? { own: { look: () => own("state"), wake: () => own("wake"), ask: async (request: object) => (await own("ask", request)).message as unknown } } : {}),
   ...(ownUrl ? { rental } : {}),
   ...holders(),
+  ...board(),
   source,
   ...(follow ? { follow } : {}),
   report: (said) => {

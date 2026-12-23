@@ -6,7 +6,9 @@ import type { Evidence, Period, Reason, Status, Verdict } from "../src/reasons/t
 import { button, calm, chips, copyable, el, flip, menu, moveMarker, once, play, toast, type Choice } from "./motion.ts";
 import { makeRope } from "./rope.ts";
 import { setUpHolder } from "./holder.ts";
+import { setUpBoard } from "./board.ts";
 import { setUpRent } from "./rent.ts";
+import { setUpReplay } from "./replay.ts";
 import { setUpWallet } from "./wallet.ts";
 import { assetById, assetByTicker, assetCount, hitParts, loadAssets, rank, type Asset } from "./find.ts";
 import { arrive } from "./arrive.ts";
@@ -928,7 +930,7 @@ function setUpConnect() {
   });
 }
 
-/** The app has seven views. The address says which one is open, so Back works and a view can be linked to. */
+/** The app has eight views. The address says which one is open, so Back works and a view can be linked to. */
 const tabs = [...$("tabs").querySelectorAll<HTMLAnchorElement>("a")], marker = $("tabs").querySelector<HTMLElement>(".marker")!;
 function openView(name: string, remember = true) {
   // "/app#script" and "/app#contract" mean a way to connect.
@@ -972,6 +974,8 @@ addEventListener("popstate", () => {
 new ResizeObserver(markTab).observe($("tabs"));
 $("first-check").addEventListener("click", () => openView("check"));
 setUpConnect();
+setUpReplay();
+setUpBoard();
 arrive((messages) => {
   // The page reads its storage once, so it starts again with what came over.
   sessionStorage.setItem("orsako.came", messages ? "messages" : "kept");

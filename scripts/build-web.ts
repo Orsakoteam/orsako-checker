@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
+import { politeGet } from "../src/catalog/get.ts";
 import { openCatalog } from "../src/catalog/open.ts";
 import { fetchAllPeriods, sourceId } from "../src/reasons/fetch.ts";
 import { judge } from "../src/reasons/judge.ts";
@@ -11,18 +12,19 @@ import { readToken } from "../src/token/settings.ts";
 import type { Reason } from "../src/reasons/types.ts";
 import { markSvg, tokenSvg } from "./logo.ts";
 import { readMarket } from "./market.ts";
+import { readReplay } from "./replay.ts";
 
 // Collects the public numbers once and writes a static site. The site has no server side.
 const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
 const PAGES = ["check", "ask-ai", "agents", "gpu", "public-reasons", "build", "privacy", "how-it-works", "roadmap", "token", "docs"];
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder"];
+const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder", "replay", "board"];
 const FONT = "node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2";
 
 // Scripts, styles and the font carry this mark in their address, so a browser may keep them for good. New code gets a new mark.
 const sum = createHash("sha256");
-for (const f of [...SCRIPTS.map((name) => `web/${name}.ts`), "src/reasons/judge.ts", "src/reasons/context.ts", "src/gpu/limit.ts", "web/style.css", FONT]) sum.update(readFileSync(new URL(f, root)));
+for (const f of [...SCRIPTS.map((name) => `web/${name}.ts`), "src/reasons/judge.ts", "src/reasons/context.ts", "src/reasons/replay.ts", "src/gpu/limit.ts", "web/style.css", FONT]) sum.update(readFileSync(new URL(f, root)));
 const version = sum.digest("hex").slice(0, 10);
 
 /** Every script that this one needs, however deep, so that the browser asks for all of them at once. */
@@ -59,6 +61,9 @@ const market = await readMarket(catalog, hidden).catch((e: unknown) => {
   return { rows: [], sources: [] };
 });
 
+// Without new history the file of yesterday stays, and that is good enough for a look at the past.
+const past = await readReplay(politeGet(120, 2), await catalog.projects(), hidden).catch((e: unknown) => void console.error("No history for the replay:", e));
+
 // Crypto, stocks and GPUs take turns, crypto first, so that every list and scene starts with each.
 const listed = reasons.filter((r) => !hidden.has(r.asset)), coins = listed.filter((r) => r.evidence.source === "llama"), cards = listed.filter((r) => r.evidence.source === "akash"), shares = listed.filter((r) => r.evidence.source !== "llama" && r.evidence.source !== "akash");
 const watched = Array.from({ length: Math.max(coins.length, shares.length, cards.length) }, (_, i) => [coins[i], shares[i], cards[i]]).flat().filter((r) => r !== undefined);
@@ -70,6 +75,7 @@ for (const folder of ["examples", "app", "handover", ...PAGES]) mkdirSync(new UR
 write("data.json", JSON.stringify({ builtOn: new Date().toISOString().slice(0, 10), sources: sources.filter((s) => shown.has(s.id)), watched, notes, models: MODELS.map(({ id, name, maker }) => ({ id, name, maker })),
   ...(token.address && token.holder.open ? { token: { address: token.address, least: token.holder.least, messages: token.holder.messages, models: HOLDER_MODELS.map(({ id, name, maker }) => ({ id, name, maker })) } } : {}) }));
 write("market.json", JSON.stringify(market));
+if (past) write("replay.json", JSON.stringify(past));
 write("judge.js", stripTypeScriptTypes(read("src/reasons/judge.ts")));
 write("context.js", stripTypeScriptTypes(read("src/reasons/context.ts")).replace("./judge.ts", "./judge.js"));
 // Not every browser lets a service worker import, so its parts are put into one file.
@@ -79,9 +85,10 @@ new Script(worker);
 write("sw.js", worker);
 write("manifest.json", JSON.stringify({ name: "Orsako", short_name: "Orsako", description: "Check before your agent buys.", start_url: "/app", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#17123f", icons: [192, 512].map((n) => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
 write("app/manifest.json", JSON.stringify({ name: "Orsako", short_name: "Orsako", description: "Check before your agent buys.", id: "/", start_url: "/", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#17123f", icons: [192, 512].map((n) => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
+write("past.js", stripTypeScriptTypes(read("src/reasons/replay.ts")).replace("./judge.ts", "./judge.js"));
 write("limit.js", stripTypeScriptTypes(read("src/gpu/limit.ts")));
 write("assets.json", JSON.stringify(assets.map((a) => [a.id, a.ticker ?? "", a.name, a.onRobinhood ? 1 : 0])));
-for (const name of SCRIPTS) write(`${name}.js`, stripTypeScriptTypes(read(`web/${name}.ts`)).replace("../src/reasons/judge.ts", "./judge.js").replace("../src/reasons/context.ts", "./context.js").replace("../src/gpu/limit.ts", "./limit.js").replaceAll(/from "\.\/(\w+)\.ts"/g, 'from "./$1.js"'));
+for (const name of SCRIPTS) write(`${name}.js`, stripTypeScriptTypes(read(`web/${name}.ts`)).replace("../src/reasons/judge.ts", "./judge.js").replace("../src/reasons/context.ts", "./context.js").replace("../src/gpu/limit.ts", "./limit.js").replace("../src/reasons/replay.ts", "./past.js").replaceAll(/from "\.\/(\w+)\.ts"/g, 'from "./$1.js"'));
 for (const name of ["instructions.txt", "reasons.json", "check.mjs", "check.py"]) write(`examples/${name}`, read(`examples/${name}`));
 write("examples/GuardedAction.sol", read("contracts/examples/GuardedAction.sol"));
 write("style.css", read("web/style.css"));

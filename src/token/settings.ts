@@ -20,6 +20,8 @@ const Settings = z.object({
     least: z.number().int().positive(),
     messages: z.number().int().positive(),
   }),
+  /** Asking for an asset on the public board. The price is in whole $ORS. */
+  board: z.object({ open: z.boolean(), price: z.number().int().positive() }),
 });
 export type TokenSettings = z.infer<typeof Settings>;
 
