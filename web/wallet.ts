@@ -7,7 +7,16 @@ type Wallet = { request: (r: { method: string; params?: unknown[] }) => Promise<
 type Found = { id: string; name: string; icon: string; wallet: Wallet };
 type Open = { found: Found; address: string };
 const STORE = "orsako.wallet.v1", CHAIN = "0x1237";
-const MISSING = "No wallet was found in this browser.";
+/** Shown when they are not in this browser yet. `id` is how each one announces itself. */
+const POPULAR = [
+  { id: "io.metamask", name: "MetaMask", icon: "metamask", get: "https://metamask.io/download", phone: "https://metamask.app.link/dapp/app.orsako.com" },
+  { id: "io.rabby", name: "Rabby", icon: "rabby", get: "https://rabby.io/" },
+  { id: "com.okex.wallet", name: "OKX Wallet", icon: "okx", get: "https://web3.okx.com/download" },
+  { id: "com.coinbase.wallet", name: "Coinbase Wallet", icon: "coinbase", get: "https://www.coinbase.com/wallet/downloads" },
+  { id: "com.trustwallet.app", name: "Trust Wallet", icon: "trust", get: "https://trustwallet.com/download" },
+  { id: "me.rainbow", name: "Rainbow", icon: "rainbow", get: "https://rainbow.me/download" },
+  { id: "io.zerion.wallet", name: "Zerion", icon: "zerion", get: "https://zerion.io/download" },
+];
 
 const found = new Map<string, Found>();
 let open: Open | undefined, waiting: { done: (o: Open) => void; stop: (e: unknown) => void } | undefined, token: string | undefined;
@@ -17,8 +26,20 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const walletError = (e: unknown) => {
   const { code, message } = e as { code?: number; message?: string };
   if (code === 4100) return "Your wallet does not allow this address here. Disconnect, connect it again and try once more.";
+  if (code === -32002) return "Your wallet is already waiting for your answer. Click its icon at the top right of your browser.";
   return code === 4001 ? "You cancelled. Nothing was sent." : (message ?? "That did not work. Try again.");
 };
+
+/** Newer wallets open no window by themselves. The request waits behind their icon, so the page has to say where to look. */
+const whereToLook = (name: string) => (matchMedia("(pointer: coarse)").matches ? `Open ${name} and approve it there.` : `No window? Click the ${name} icon at the top right of your browser. It can be behind the puzzle piece.`);
+async function asking(wallet: Wallet, request: { method: string; params?: unknown[] }): Promise<unknown> {
+  const hint = setTimeout(() => toast(`Waiting for your wallet. ${whereToLook(open?.found.name ?? "wallet")}`), 2_500);
+  try {
+    return await wallet.request(request);
+  } finally {
+    clearTimeout(hint);
+  }
+}
 
 function remember(id: string | undefined) {
   try {
@@ -117,11 +138,15 @@ function draw() {
   const rows = list.map((f) => {
     const b = button("", "wallet-row", async () => {
       b.disabled = true;
+      body.querySelector(".wallet-wait")?.remove();
+      const wait = el("p", { className: "wallet-wait" }, [el("b", { text: `Approve the connection in ${f.name}.` }), document.createTextNode(` ${whereToLook(f.name)}`)]);
+      wait.setAttribute("role", "status");
+      b.after(wait);
       try {
         await connect(f);
         $<HTMLDialogElement>("wallet-box").close();
       } catch (e) {
-        toast(walletError(e));
+        wait.textContent = walletError(e);
       }
       b.disabled = false;
     });
@@ -132,15 +157,25 @@ function draw() {
     b.append(...(icon.src ? [icon] : []), el("b", { text: f.name }));
     return b;
   });
-  const link = el("a", { text: "Open in MetaMask", className: "main" });
-  link.href = "https://metamask.app.link/dapp/app.orsako.com";
-  const phone = matchMedia("(pointer: coarse)").matches;
+  const phone = matchMedia("(pointer: coarse)").matches, others = POPULAR.filter((w) => !found.has(w.id)).map((w) => {
+    const a = el("a", { className: "wallet-other" }), icon = el("img");
+    a.href = (phone && w.phone) || w.get;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    icon.src = `/wallets/${w.icon}.svg`;
+    icon.alt = "";
+    a.append(icon, el("b", { text: w.name }), el("span", { text: phone && w.phone ? "Open" : "Get" }));
+    return a;
+  });
   body.replaceChildren(
-    ...(list.length ? rows : [
-      el("p", { text: phone ? `${MISSING} On a phone, open app.orsako.com in the browser inside your wallet app.` : `${MISSING} Install one, such as MetaMask or Rabby, and load this page again.` }),
-      ...(phone ? [link] : []),
-    ]),
-    el("p", { className: "fine", text: "You need a wallet only to rent a GPU or to use $ORS. We see your address, and we never ask for your seed phrase or for permission to spend your tokens." }),
+    ...(rows.length ? [el("h3", { text: "Installed" }), ...rows] : []),
+    ...(others.length ? [
+      el("h3", { text: rows.length ? "More wallets" : "Popular" }),
+      ...(rows.length ? [] : [el("p", { className: "fine", text: phone ? "On a phone, open app.orsako.com in the browser inside your wallet app." : "No wallet was found in this browser. Install one of these, then load this page again." })]),
+      el("div", { className: "wallet-others" }, others),
+      ...(rows.length ? [el("p", { className: "fine", text: "Any other wallet for Ethereum networks works too. It shows up here when it is installed." })] : []),
+    ] : []),
+    el("p", { className: "fine", text: "Checking a reason needs no wallet. We see your address, and we never ask for your seed phrase or for permission to spend your tokens." }),
   );
 }
 
@@ -186,21 +221,21 @@ export async function openWallet(): Promise<{ wallet: Wallet; from: string }> {
  */
 export async function approve(wallet: Wallet, request: { method: string; params: unknown[] }): Promise<string> {
   try {
-    return (await wallet.request(request)) as string;
+    return (await asking(wallet, request)) as string;
   } catch (e) {
     if ((e as { code?: number }).code !== 4100) throw e;
   }
-  await wallet.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
-  return (await wallet.request(request)) as string;
+  await asking(wallet, { method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+  return (await asking(wallet, request)) as string;
 }
 
 export async function useOurChain(wallet: Wallet): Promise<void> {
   if ((await wallet.request({ method: "eth_chainId" })) === CHAIN) return;
   try {
-    await wallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN }] });
+    await asking(wallet, { method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN }] });
   } catch (e) {
     if ((e as { code?: number }).code === 4001) throw e;
-    await wallet.request({ method: "wallet_addEthereumChain", params: [{ chainId: CHAIN, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
+    await asking(wallet, { method: "wallet_addEthereumChain", params: [{ chainId: CHAIN, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
   }
   if ((await wallet.request({ method: "eth_chainId" })) !== CHAIN) throw new Error("Your wallet is not on Robinhood Chain. Switch to it and try again.");
 }

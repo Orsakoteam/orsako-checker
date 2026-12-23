@@ -1,0 +1,2 @@
+The wallet pictures in this folder come from RainbowKit, https://github.com/rainbow-me/rainbowkit
+Copyright (c) Rainbow, MIT License. The names and logos belong to the makers of the wallets.

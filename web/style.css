@@ -1332,11 +1332,20 @@ input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offse
 .rail .wallet svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rail .wallet[data-on] svg { color: var(--alive); }
 .rail .wallet + .out { margin-top: 0; }
-.wallet-box { width: min(440px, calc(100vw - 24px)); padding: 24px; }
+.wallet-box { width: min(440px, calc(100vw - 24px)); max-height: 92dvh; margin-block: auto; padding: 24px; overflow-y: auto; }
 .wallet-box h2 { margin: 0 0 14px; font-size: 26px; line-height: 1.15; }
 .wallet-box .fine { margin: 16px 0; }
 .wallet-box .more { width: 100%; margin-top: 8px; }
 .wallet-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0 16px; margin-top: 10px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+#wallet-body h3 { margin: 20px 0 0; color: var(--ink-soft); font-size: 15px; font-weight: 650; }
+.wallet-others { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+.wallet-other { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 11px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--tint); color: inherit; text-decoration: none; }
+.wallet-other:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+.wallet-other img { grid-row: 1 / 3; width: 30px; height: 30px; border-radius: 8px; }
+.wallet-other b { font-size: 15px; line-height: 1.25; }
+.wallet-other span { color: var(--ink-soft); font-size: 13.5px; line-height: 1.3; }
+.wallet-row:disabled { opacity: 0.6; }
+.wallet-wait { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--weak); }
 .wallet-row:hover { border-color: var(--ink); }
 .wallet-row img { width: 32px; height: 32px; border-radius: 8px; }
 .wallet-box .who { display: grid; gap: 4px; margin: 0; }
@@ -1349,7 +1358,7 @@ input[type="range"]:focus-visible { outline: 3px solid var(--ink); outline-offse
   .rail .wallet { order: 1; width: 44px; min-height: 42px; margin: 0 8px 0 auto; padding: 0; justify-content: center; border-radius: 12px; }
   .rail .wallet span { display: none; }
   .rail .find { order: 2; }
-  .wallet-box { width: 100vw; }
+  .wallet-box { width: 100vw; margin-block: auto 0; }
 }
 
 /* Docs: a list of contents that stays in view, and plain text to read. */

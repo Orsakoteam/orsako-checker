@@ -71,7 +71,7 @@ const shown = new Set(watched.map((r) => sourceId(r.evidence)));
 
 const notes = existsSync(new URL("state/notes.json", root)) ? (JSON.parse(read("state/notes.json")) as Diary).notes.filter((n) => !hidden.has(n.asset)).slice(-10).reverse() : [];
 
-for (const folder of ["examples", "app", "handover", ...PAGES]) mkdirSync(new URL(`${folder}/`, dist), { recursive: true });
+for (const folder of ["examples", "app", "handover", "wallets", ...PAGES]) mkdirSync(new URL(`${folder}/`, dist), { recursive: true });
 write("data.json", JSON.stringify({ builtOn: new Date().toISOString().slice(0, 10), sources: sources.filter((s) => shown.has(s.id)), watched, notes, models: MODELS.map(({ id, name, maker }) => ({ id, name, maker })),
   ...(token.address && token.holder.open ? { token: { address: token.address, least: token.holder.least, messages: token.holder.messages, models: HOLDER_MODELS.map(({ id, name, maker }) => ({ id, name, maker })) } } : {}) }));
 write("market.json", JSON.stringify(market));
@@ -89,6 +89,7 @@ write("past.js", stripTypeScriptTypes(read("src/reasons/replay.ts")).replace("./
 write("limit.js", stripTypeScriptTypes(read("src/gpu/limit.ts")));
 write("assets.json", JSON.stringify(assets.map((a) => [a.id, a.ticker ?? "", a.name, a.onRobinhood ? 1 : 0])));
 for (const name of SCRIPTS) write(`${name}.js`, stripTypeScriptTypes(read(`web/${name}.ts`)).replace("../src/reasons/judge.ts", "./judge.js").replace("../src/reasons/context.ts", "./context.js").replace("../src/gpu/limit.ts", "./limit.js").replace("../src/reasons/replay.ts", "./past.js").replaceAll(/from "\.\/(\w+)\.ts"/g, 'from "./$1.js"'));
+for (const name of ["metamask", "rabby", "okx", "coinbase", "trust", "rainbow", "zerion"]) write(`wallets/${name}.svg`, read(`web/wallets/${name}.svg`));
 for (const name of ["instructions.txt", "reasons.json", "check.mjs", "check.py"]) write(`examples/${name}`, read(`examples/${name}`));
 write("examples/GuardedAction.sol", read("contracts/examples/GuardedAction.sol"));
 write("style.css", read("web/style.css"));
