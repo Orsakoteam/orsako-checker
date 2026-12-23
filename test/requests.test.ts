@@ -127,6 +127,10 @@ test("the owner's computer does not trust the list from the server", async () =>
   assert.deepEqual([messy.refunds, messy.bad], [[{ tx: TX(3), wei: real.wei }], 1]);
   assert.deepEqual(await confirmRefund({ tx: good!.tx, wei: good!.wei }, checks), { to: w.chain.get(TX(1))!.from, amount: String(Number(BigInt(good!.wei) / 10n ** 18n)) + "." + good!.wei.slice(-18) });
   await assert.rejects(confirmRefund({ tx: TX(9), wei: good!.wei }, checks), /not on the chain/);
+  const rent = String(300_000n * 10n ** 18n);
+  paid(TX(5), rent);
+  await assert.rejects(confirmRefund({ tx: TX(5), wei: rent }, checks), /not one we ask for/);
+  await assert.rejects(confirmPaid({ ...good!, tx: TX(5), wei: rent }, checks), /not one we ask for/);
   await assert.rejects(confirmRefund({ tx: good!.tx, wei: good!.wei }, { ...checks, used: new Map([[good!.tx, good!.key]]) }), /already paid for/);
   assert.deepEqual([twice.good.length, twice.good[0]!.tx, twice.bad, twice.refunds], [1, TX(1), 1, [{ tx: TX(3), wei: "7" }]]);
   const lie = { ...good!, evidence: { ...good!.evidence, name: "Another name" } };

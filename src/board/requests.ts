@@ -141,6 +141,8 @@ export function paidFor(list: readonly { stage: string; tx?: unknown; wei?: unkn
 }
 
 async function arrived(tx: string, wei: bigint, o: Pick<RequestOptions, "token" | "payTo" | "payment">): Promise<Payment> {
+  // The tail of every amount for the board. Rent never has it, so rent can neither pay for an asset nor go back from here.
+  if (wei % 10n ** 6n !== 1n) throw new Error("the amount is not one we ask for");
   const p = await o.payment(tx, { address: o.token, amount: wei });
   if (!p?.ok || p.to?.toLowerCase() !== o.payTo.toLowerCase() || p.value !== wei) throw new Error("the payment is not on the chain");
   return p;
@@ -164,7 +166,7 @@ export async function confirmPaid(r: PaidRequest, o: Pick<RequestOptions, "token
   // The same asset may try again, for when sending failed the first time.
   if ((o.used.get(r.tx) ?? r.key) !== r.key) throw new Error("this payment was sent back or belongs to another asset");
   const wei = BigInt(r.wei);
-  if (wei < BigInt(o.price) * 10n ** 18n || wei % 10n ** 6n !== 1n) throw new Error("the amount is not one we ask for");
+  if (wei < BigInt(o.price) * 10n ** 18n) throw new Error("the amount is not one we ask for");
   await arrived(r.tx, wei, o);
   // The exact id, because two assets can share a ticker.
   const own = await o.numbers(r.evidence.source === "llama" ? `crypto:${r.evidence.slug}` : `stock:${r.evidence.cik}`);
