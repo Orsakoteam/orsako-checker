@@ -93,12 +93,12 @@ async function publish() {
   // Assets that visitors paid for. One of them failing must not stop the others or our own list.
   const list = "chat-state/board-requests.json", usedList = "chat-state/board-used.json";
   const { good, bad, refunds } = paidFor(existsSync(at(list)) ? json<{ stage: string; tx?: unknown }[]>(list) : []);
-  if (bad) console.log(`CHECK  ${bad} paid requests do not look like ours and were left out`);
+  if (bad) console.log(`CHECK  ${bad} requests do not look like ours. They were left out, and no $ORS should go back for them`);
   // Which payment belongs to which asset, kept on this computer. A changed list can then not use one twice.
   const used = new Map(existsSync(at(usedList)) ? Object.entries(json<Record<string, string>>(usedList)) : []);
   const write = () => void (roles.owner && used.size && writeFileSync(at(usedList), JSON.stringify(Object.fromEntries(used))));
   // Money that goes back never counts again, whatever it was for. Written even without --send, before anyone sends it back.
-  for (const tx of refunds) used.set(tx.toLowerCase(), "sent back");
+  for (const tx of refunds) used.set(tx, "sent back");
   write();
   const there = new Set(existing.map((s) => s.key)), token = readToken(), catalog = openCatalog();
   const numbers = async (asset: string) => {

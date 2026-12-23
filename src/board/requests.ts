@@ -119,9 +119,10 @@ export type Requests = ReturnType<typeof makeRequests>;
 
 // The list comes from the server, and the owner's key adds what is in it. So it is read like any other input from outside.
 const label = z.string().min(1).max(120).regex(/^[^\p{Cc}]+$/u);
+const Hash = z.string().trim().toLowerCase().regex(/^0x[0-9a-f]{64}$/);
 const Paid = z.object({
   key: z.string(),
-  wei: z.string().regex(/^\d{1,40}$/), tx: z.string().regex(/^0x[0-9a-f]{64}$/),
+  wei: z.string().regex(/^\d{1,40}$/), tx: Hash,
   evidence: z.discriminatedUnion("source", [
     z.object({ source: z.literal("llama"), slug: z.string().regex(/^[\w.()[\]-]{1,100}$/), name: label, measure: label }).strict(),
     z.object({ source: z.literal("sec"), cik: z.number().int().positive(), tag: z.string().regex(/^\w{1,200}$/), name: label, measure: label }).strict(),
@@ -133,7 +134,8 @@ export type PaidRequest = z.infer<typeof Paid>;
 export function paidFor(list: readonly { stage: string; tx?: unknown }[]): { good: PaidRequest[]; bad: number; refunds: string[] } {
   const read = list.filter((r) => r.stage === "paid").map((r) => Paid.safeParse(r)), good = new Map<string, PaidRequest>();
   for (const r of read) if (r.success && !good.has(r.data.key)) good.set(r.data.key, r.data);
-  return { good: [...good.values()], bad: read.length - good.size, refunds: list.flatMap((r) => (r.stage === "refund" && typeof r.tx === "string" ? [r.tx] : [])) };
+  const back = list.filter((r) => r.stage === "refund").map((r) => Hash.safeParse(r.tx)), refunds = back.flatMap((r) => (r.success ? [r.data] : []));
+  return { good: [...good.values()], bad: read.length - good.size + back.length - refunds.length, refunds };
 }
 
 /**

@@ -123,6 +123,8 @@ test("the owner's computer does not trust the list from the server", async () =>
   for (const other of ["llama:other", "sent back"]) await assert.rejects(confirmPaid(good!, { ...checks, used: new Map([[good!.tx, other]]) }), /sent back or belongs/);
   assert.ok(await confirmPaid(good!, { ...checks, used: new Map([[good!.tx, good!.key]]) }));
   const twice = paidFor([real, { ...real, tx: TX(2) }, { ...real, stage: "refund", tx: TX(3) }]);
+  const messy = paidFor([{ ...real, stage: "refund", tx: ` ${TX(3).toUpperCase().replace("0X", "0x")} ` }, { ...real, stage: "refund", tx: "0x12" }]);
+  assert.deepEqual([messy.refunds, messy.bad], [[TX(3)], 1]);
   assert.deepEqual([twice.good.length, twice.good[0]!.tx, twice.bad, twice.refunds], [1, TX(1), 1, [TX(3)]]);
   const lie = { ...good!, evidence: { ...good!.evidence, name: "Another name" } };
   assert.equal((await confirmPaid(lie, checks)).name, "MAPLE");
