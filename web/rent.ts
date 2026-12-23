@@ -4,7 +4,7 @@ import type { Rents } from "../src/gpu/offers.ts";
 import { loadRents } from "./gpu.ts";
 import { button, copyable, el, play, toast } from "./motion.ts";
 import { transferData } from "./transfer.ts";
-import { openWallet, useOurChain, walletError } from "./wallet.ts";
+import { approve, openWallet, useOurChain, walletError } from "./wallet.ts";
 
 type Card = { slug: string; name: string; perHour: number; free: boolean };
 type List = { open: boolean; least: number; most: number; gpus: Card[]; ors?: { off: number; mostUsd: number } };
@@ -49,7 +49,7 @@ async function sendFromWallet(order: Order): Promise<string> {
   const { wallet, from } = await openWallet();
   await useOurChain(wallet);
   const sent = order.token ? { from, to: order.token, value: "0x0", data: transferData(order.payTo!, order.wei!) } : { from, to: order.payTo, value: `0x${BigInt(order.wei!).toString(16)}` };
-  return (await wallet.request({ method: "eth_sendTransaction", params: [sent] })) as string;
+  return approve(wallet, { method: "eth_sendTransaction", params: [sent] });
 }
 
 const copyLine = (label: string, value: string) => {

@@ -16,6 +16,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const walletError = (e: unknown) => {
   const { code, message } = e as { code?: number; message?: string };
+  if (code === 4100) return "Your wallet does not allow this address here. Disconnect, connect it again and try once more.";
   return code === 4001 ? "You cancelled. Nothing was sent." : (message ?? "That did not work. Try again.");
 };
 
@@ -42,7 +43,13 @@ function set(next: Open | undefined) {
     b.setAttribute("aria-label", next ? `Your wallet ${short(next.address)}` : "Connect wallet");
     b.toggleAttribute("data-on", next !== undefined);
   }
-  if ($<HTMLDialogElement>("wallet-box").open) draw();
+  const box = $<HTMLDialogElement>("wallet-box"), w = waiting;
+  if (next && w) {
+    // Someone is waiting to pay. The wallet may also have connected again by itself.
+    waiting = undefined;
+    box.close();
+    w.done(next);
+  } else if (box.open) draw();
 }
 
 /** Old wallets do not announce themselves, but put themselves on the page. */
@@ -112,10 +119,7 @@ function draw() {
       b.disabled = true;
       try {
         await connect(f);
-        const w = waiting;
-        waiting = undefined;
-        if (w || open) $<HTMLDialogElement>("wallet-box").close();
-        w?.done(open!);
+        $<HTMLDialogElement>("wallet-box").close();
       } catch (e) {
         toast(walletError(e));
       }
@@ -174,6 +178,20 @@ export async function openWallet(): Promise<{ wallet: Wallet; from: string }> {
     $<HTMLDialogElement>("wallet-box").showModal();
   }));
   return { wallet: o.found.wallet, from: o.address };
+}
+
+/**
+ * Asks the visitor to sign or send. MetaMask allows an address only on the networks it knew when the site connected,
+ * so right after Robinhood Chain is added it answers 4100. Asking for the address again puts that right.
+ */
+export async function approve(wallet: Wallet, request: { method: string; params: unknown[] }): Promise<string> {
+  try {
+    return (await wallet.request(request)) as string;
+  } catch (e) {
+    if ((e as { code?: number }).code !== 4100) throw e;
+  }
+  await wallet.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+  return (await wallet.request(request)) as string;
 }
 
 export async function useOurChain(wallet: Wallet): Promise<void> {

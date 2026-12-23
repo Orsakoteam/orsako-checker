@@ -1,6 +1,6 @@
 // "Hold $ORS, get more" in Ask AI. Off until the token exists. The pass stays in this browser.
 import { button, el, toast } from "./motion.ts";
-import { openWallet, walletError } from "./wallet.ts";
+import { approve, openWallet, walletError } from "./wallet.ts";
 
 export type TokenInfo = { address: string; least: number; messages: number; models: { id: string; name: string; maker: string }[] };
 type Pass = { pass: string; until: number };
@@ -32,7 +32,7 @@ export function setUpHolder(box: HTMLElement, token: TokenInfo, changed: (open: 
   async function show() {
     const { wallet, from } = await openWallet(), { text, at } = await post<{ text: string; at: number }>("/api/holder/text", { address: from });
     const hex = `0x${[...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-    const signature = await wallet.request({ method: "personal_sign", params: [hex, from] });
+    const signature = await approve(wallet, { method: "personal_sign", params: [hex, from] });
     const body = await post<Pass>("/api/holder", { address: from, at, signature });
     set({ pass: body.pass, until: body.until });
     toast("Your $ORS access is open for 24 hours.");
