@@ -1433,3 +1433,6 @@ footer .ca { grid-column: 1 / -1; order: 1; }
   .ca code { grid-area: 2 / 1; padding: 4px 0 12px 17px; font-size: 13.5px; }
   .ca .copy-button { grid-area: 1 / 2 / 3; }
 }
+
+/* Left out of the Google Play version. */
+[data-store="play"] :is(a[href="#rent-gpu"], li:has(> a[href="#rent-gpu"]), #rent-gpu, [data-wallet], #holder, #need-gpu) { display: none !important; }

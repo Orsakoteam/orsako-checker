@@ -31,3 +31,10 @@ brand/*
 
 # Notes for ourselves. The public docs are at orsako.com/docs
 *.md
+
+# Android build output and signing keys
+android/.gradle
+android/**/build/
+*.p12
+*.jks
+*.keystore

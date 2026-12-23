@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">Orsako</string>
+    <string name="statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://app.orsako.com\"}}]</string>
+    <color name="ink">#17123F</color>
+    <color name="alive">#49DC8F</color>
+    <style name="Orsako" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/alive</item>
+        <item name="android:statusBarColor">@color/ink</item>
+    </style>
+</resources>

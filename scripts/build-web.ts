@@ -150,5 +150,9 @@ const named = (html: string) =>
     return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>`;
   });
 for (const name of PAGES) write(`${name}/index.html`, named(page(name)));
+// Lets the Android app open our site without an address bar.
+const android = JSON.parse(read("data/android.json")) as { package: string; certificates: string[] };
+mkdirSync(new URL(".well-known/", dist), { recursive: true });
+write(".well-known/assetlinks.json", JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: android.package, sha256_cert_fingerprints: android.certificates } }]));
 copyFileSync(new URL(FONT, root), new URL("font.woff2", dist));
 console.log(`Built dist/ with ${assets.length} assets and ${sources.length} sources.`);
