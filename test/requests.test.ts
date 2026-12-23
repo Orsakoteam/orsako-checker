@@ -113,14 +113,17 @@ test("the owner's computer does not trust the list from the server", async () =>
   assert.equal(changed({ tx: undefined }).bad, 1);
 
   const checks = {
-    token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, price: 250_000, used: new Set<string>(), payment: async (tx: string) => w.chain.get(tx),
+    token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, price: 250_000, used: new Map<string, string>(), payment: async (tx: string) => w.chain.get(tx),
     numbers: async (asset: string) => ({ key: asset.replace("crypto:", "llama:"), ticker: null, evidence: llama(asset.slice(7)), periods: GOOD }),
   };
   const [good] = changed({}).good;
   assert.deepEqual(await confirmPaid(good!, checks), llama("maple"));
   await assert.rejects(confirmPaid({ ...good!, tx: TX(9) }, checks), /not on the chain/);
   await assert.rejects(confirmPaid({ ...good!, wei: "1000001" }, checks), /not one we ask for/);
-  await assert.rejects(confirmPaid(good!, { ...checks, used: new Set([good!.tx]) }), /already put/);
+  for (const other of ["llama:other", "sent back"]) await assert.rejects(confirmPaid(good!, { ...checks, used: new Map([[good!.tx, other]]) }), /sent back or belongs/);
+  assert.ok(await confirmPaid(good!, { ...checks, used: new Map([[good!.tx, good!.key]]) }));
+  const twice = paidFor([real, { ...real, tx: TX(2) }, { ...real, stage: "refund", tx: TX(3) }]);
+  assert.deepEqual([twice.good.length, twice.good[0]!.tx, twice.bad, twice.refunds], [1, TX(1), 1, [TX(3)]]);
   const lie = { ...good!, evidence: { ...good!.evidence, name: "Another name" } };
   assert.equal((await confirmPaid(lie, checks)).name, "MAPLE");
   await assert.rejects(confirmPaid(good!, { ...checks, numbers: async () => ({ key: "llama:other", ticker: null, evidence: llama("other"), periods: GOOD }) }), /our own catalog/);

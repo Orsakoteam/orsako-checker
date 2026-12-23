@@ -92,9 +92,12 @@ async function publish() {
     .map(([k, evidence]) => ({ key: k, evidence, periods: periods.get(k) ?? [] }));
   // Assets that visitors paid for. One of them failing must not stop the others or our own list.
   const list = "chat-state/board-requests.json", usedList = "chat-state/board-used.json";
-  const { good, bad } = paidFor(existsSync(at(list)) ? json<{ stage: string }[]>(list) : []);
+  const { good, bad, refunds } = paidFor(existsSync(at(list)) ? json<{ stage: string; tx?: unknown }[]>(list) : []);
   if (bad) console.log(`CHECK  ${bad} paid requests do not look like ours and were left out`);
-  const used = new Set(existsSync(at(usedList)) ? json<string[]>(usedList) : []), fresh: string[] = [];
+  // Which payment belongs to which asset, kept on this computer. A changed list can then not use one twice.
+  const used = new Map(existsSync(at(usedList)) ? Object.entries(json<Record<string, string>>(usedList)) : []);
+  const keep = (tx: string, k: string) => void (used.has(tx) || used.set(tx, k));
+  for (const tx of refunds) keep(tx, "sent back");
   const there = new Set(existing.map((s) => s.key)), token = readToken(), catalog = openCatalog();
   const numbers = async (asset: string) => {
     const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
@@ -108,15 +111,16 @@ async function publish() {
       if (!there.has(r.key)) {
         if (!token.address) throw new Error("there is no token to pay with");
         evidence = await confirmPaid(r, { token: token.address, price: token.board.price, payTo: payTo(), payment: paymentsTo(client, payTo()), numbers, used });
-        used.add(r.tx);
-        fresh.push(r.tx);
         console.log(`PAID   ${evidence.name}, ${r.key}, with ${r.tx}`);
       }
       wanted.push({ key: r.key, evidence, periods: await fetchPeriods(evidence) });
+      keep(r.tx, r.key);
     } catch (e) {
       console.log(`CHECK  ${name} was left out: ${(e as Error).message.slice(0, 120)}`);
     }
   }
+  // Written before anything is sent, so that a crash cannot lose it.
+  if (send && roles.owner && used.size) writeFileSync(at(usedList), JSON.stringify(Object.fromEntries(used)));
   const { calls, lines, warnings, held } = planCalls(wanted, existing, roles, process.argv.includes("--force"));
   for (const line of lines) console.log(line);
   for (const w of warnings) console.log(`CHECK  ${w}`);
@@ -138,8 +142,6 @@ async function publish() {
   if (!send) return console.log("Nothing was sent. Add -- --send to publish.");
   if (!config.address) throw new Error("Deploy the board first.");
   await transact({ to: config.address, data });
-  // Kept on this computer, so that a changed list cannot use one payment twice.
-  if (fresh.length) writeFileSync(at(usedList), JSON.stringify([...used]));
 }
 
 const commands: Record<string, () => void | Promise<void>> = { wallet, "server-wallet": serverWallet, deploy, authorize, publish };

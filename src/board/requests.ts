@@ -129,18 +129,20 @@ const Paid = z.object({
 }).refine((r) => r.key === sourceId(r.evidence), "The key does not belong to this source.");
 export type PaidRequest = z.infer<typeof Paid>;
 
-/** The paid requests in the list, and how many of them do not look like ours. */
-export function paidFor(list: readonly { stage: string }[]): { good: PaidRequest[]; bad: number } {
-  const read = list.filter((r) => r.stage === "paid").map((r) => Paid.safeParse(r));
-  return { good: read.flatMap((r) => (r.success ? [r.data] : [])), bad: read.filter((r) => !r.success).length };
+/** The paid requests in the list, one for each asset, how many of them do not look like ours, and the payments we send back. */
+export function paidFor(list: readonly { stage: string; tx?: unknown }[]): { good: PaidRequest[]; bad: number; refunds: string[] } {
+  const read = list.filter((r) => r.stage === "paid").map((r) => Paid.safeParse(r)), good = new Map<string, PaidRequest>();
+  for (const r of read) if (r.success && !good.has(r.data.key)) good.set(r.data.key, r.data);
+  return { good: [...good.values()], bad: read.length - good.size, refunds: list.flatMap((r) => (r.stage === "refund" && typeof r.tx === "string" ? [r.tx] : [])) };
 }
 
 /**
  * Before the owner's key adds a source: the payment is looked up on the chain again, and the source is taken from our own
  * catalog. A changed list on the server can then neither add an asset for free nor put a wrong name or number on the board.
  */
-export async function confirmPaid(r: PaidRequest, o: Pick<RequestOptions, "token" | "payTo" | "price" | "payment" | "numbers"> & { used: ReadonlySet<string> }): Promise<Evidence> {
-  if (o.used.has(r.tx)) throw new Error("this payment has already put an asset on the board");
+export async function confirmPaid(r: PaidRequest, o: Pick<RequestOptions, "token" | "payTo" | "price" | "payment" | "numbers"> & { used: ReadonlyMap<string, string> }): Promise<Evidence> {
+  // The same asset may try again, for when sending failed the first time.
+  if ((o.used.get(r.tx) ?? r.key) !== r.key) throw new Error("this payment was sent back or belongs to another asset");
   const wei = BigInt(r.wei);
   if (wei < BigInt(o.price) * 10n ** 18n || wei % 10n ** 6n !== 1n) throw new Error("the amount is not one we ask for");
   const p = await o.payment(r.tx, { address: o.token, amount: wei });
