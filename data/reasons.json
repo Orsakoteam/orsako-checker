@@ -1,0 +1,469 @@
+[
+  {
+    "id": "nvda-msft-capex",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because Microsoft keeps spending more on infrastructure than a year ago.",
+    "evidence": {
+      "source": "sec",
+      "name": "Microsoft",
+      "measure": "infrastructure spending",
+      "cik": 789019,
+      "tag": "PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nvda-googl-capex",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because Alphabet keeps spending more on infrastructure than a year ago.",
+    "evidence": {
+      "source": "sec",
+      "name": "Alphabet",
+      "measure": "infrastructure spending",
+      "cik": 1652044,
+      "tag": "PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nvda-amzn-capex",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because Amazon keeps spending more on infrastructure than a year ago.",
+    "evidence": {
+      "source": "sec",
+      "name": "Amazon",
+      "measure": "infrastructure spending",
+      "cik": 1018724,
+      "tag": "PaymentsToAcquireProductiveAssets"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nvda-meta-capex",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because Meta keeps spending more on infrastructure than a year ago.",
+    "evidence": {
+      "source": "sec",
+      "name": "Meta",
+      "measure": "infrastructure spending",
+      "cik": 1326801,
+      "tag": "PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nvda-revenue-25",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because its revenue grows more than 25% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "NVIDIA",
+      "measure": "revenue",
+      "cik": 1045810,
+      "tag": "Revenues"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 25
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "amd-revenue-15",
+    "asset": "AMD",
+    "statement": "I hold AMD because its revenue grows more than 15% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "AMD",
+      "measure": "revenue",
+      "cik": 2488,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 15
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "msft-revenue-10",
+    "asset": "MSFT",
+    "statement": "I hold MSFT because its revenue grows more than 10% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Microsoft",
+      "measure": "revenue",
+      "cik": 789019,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 10
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "googl-revenue-10",
+    "asset": "GOOGL",
+    "statement": "I hold GOOGL because its revenue grows more than 10% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Alphabet",
+      "measure": "revenue",
+      "cik": 1652044,
+      "tag": "Revenues"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 10
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "amzn-revenue-8",
+    "asset": "AMZN",
+    "statement": "I hold AMZN because its revenue grows more than 8% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Amazon",
+      "measure": "revenue",
+      "cik": 1018724,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 8
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "meta-revenue-15",
+    "asset": "META",
+    "statement": "I hold META because its revenue grows more than 15% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Meta",
+      "measure": "revenue",
+      "cik": 1326801,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 15
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "aapl-revenue-3",
+    "asset": "AAPL",
+    "statement": "I hold AAPL because its revenue grows more than 3% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Apple",
+      "measure": "revenue",
+      "cik": 320193,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 3
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "tsla-revenue-0",
+    "asset": "TSLA",
+    "statement": "I hold TSLA because its revenue is still growing.",
+    "evidence": {
+      "source": "sec",
+      "name": "Tesla",
+      "measure": "revenue",
+      "cik": 1318605,
+      "tag": "Revenues"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "pltr-revenue-30",
+    "asset": "PLTR",
+    "statement": "I hold PLTR because its revenue grows more than 30% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Palantir",
+      "measure": "revenue",
+      "cik": 1321655,
+      "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 30
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nflx-revenue-10",
+    "asset": "NFLX",
+    "statement": "I hold NFLX because its revenue grows more than 10% a year.",
+    "evidence": {
+      "source": "sec",
+      "name": "Netflix",
+      "measure": "revenue",
+      "cik": 1065280,
+      "tag": "Revenues"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 10
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "hype-revenue-50m",
+    "asset": "HYPE",
+    "statement": "I hold HYPE because Hyperliquid earns more than $50M a month.",
+    "evidence": {
+      "source": "llama",
+      "name": "Hyperliquid",
+      "measure": "revenue",
+      "slug": "hyperliquid"
+    },
+    "test": {
+      "metric": "usd",
+      "above": 50000000
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "uni-revenue-steady",
+    "asset": "UNI",
+    "statement": "I hold UNI because Uniswap revenue has not fallen by more than 20%.",
+    "evidence": {
+      "source": "llama",
+      "name": "Uniswap",
+      "measure": "revenue",
+      "slug": "uniswap"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": -20
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "aave-revenue-5m",
+    "asset": "AAVE",
+    "statement": "I hold AAVE because Aave earns more than $5M a month.",
+    "evidence": {
+      "source": "llama",
+      "name": "Aave",
+      "measure": "revenue",
+      "slug": "aave"
+    },
+    "test": {
+      "metric": "usd",
+      "above": 5000000
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "aero-revenue-growth",
+    "asset": "AERO",
+    "statement": "I hold AERO because Aero revenue is still growing.",
+    "evidence": {
+      "source": "llama",
+      "name": "Aero",
+      "measure": "revenue",
+      "slug": "aerodrome"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "lit-revenue-3m",
+    "asset": "LIT",
+    "statement": "I hold LIT because Lighter earns more than $3M a month.",
+    "evidence": {
+      "source": "llama",
+      "name": "Lighter",
+      "measure": "revenue",
+      "slug": "lighter"
+    },
+    "test": {
+      "metric": "usd",
+      "above": 3000000
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "jup-revenue-5m",
+    "asset": "JUP",
+    "statement": "I hold JUP because Jupiter earns more than $5M a month.",
+    "evidence": {
+      "source": "llama",
+      "name": "Jupiter",
+      "measure": "revenue",
+      "slug": "jupiter"
+    },
+    "test": {
+      "metric": "usd",
+      "above": 5000000
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "link-revenue-growth",
+    "asset": "LINK",
+    "statement": "I hold LINK because Chainlink revenue is still growing.",
+    "evidence": {
+      "source": "llama",
+      "name": "Chainlink",
+      "measure": "revenue",
+      "slug": "chainlink"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "ena-revenue-1m",
+    "asset": "ENA",
+    "statement": "I hold ENA because Ethena earns more than $1M a month.",
+    "evidence": {
+      "source": "llama",
+      "name": "Ethena",
+      "measure": "revenue",
+      "slug": "ethena"
+    },
+    "test": {
+      "metric": "usd",
+      "above": 1000000
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-20",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "render-gpus-rented",
+    "asset": "RENDER",
+    "statement": "I hold RENDER because more and more GPUs are rented on open networks.",
+    "evidence": {
+      "source": "akash",
+      "name": "All",
+      "measure": "GPUs rented on Akash",
+      "gpu": "all",
+      "unit": "gpus"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-21",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "crwv-h100-rented",
+    "asset": "CRWV",
+    "statement": "I hold CRWV because H100 GPUs stay in demand: the number rented has not fallen by more than 20%.",
+    "evidence": {
+      "source": "akash",
+      "name": "NVIDIA H100",
+      "measure": "GPUs rented on Akash",
+      "gpu": "h100",
+      "unit": "gpus"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": -20
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-21",
+    "expiresOn": "2027-12-31"
+  },
+  {
+    "id": "nvda-gpus-rented",
+    "asset": "NVDA",
+    "statement": "I hold NVDA because people keep renting more of its GPUs.",
+    "evidence": {
+      "source": "akash",
+      "name": "All",
+      "measure": "GPUs rented on Akash",
+      "gpu": "all",
+      "unit": "gpus"
+    },
+    "test": {
+      "metric": "growthPct",
+      "above": 0
+    },
+    "failuresToKill": 2,
+    "registeredOn": "2026-12-21",
+    "expiresOn": "2027-12-31"
+  }
+]

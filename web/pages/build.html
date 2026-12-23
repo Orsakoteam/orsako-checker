@@ -1,0 +1,58 @@
+<!-- title: Build with it: Orsako -->
+<!-- description: A small script for Node or Python and an example contract that act only while your reason is true. -->
+<!-- closing: Take the code and change it -->
+<!-- open: /app#script Get the code -->
+<!-- next: /privacy Privacy -->
+<section class="hero ink" aria-labelledby="title">
+  <div class="inner split">
+    <div>
+      <h1 id="title">Make your own bot stop for a broken reason</h1>
+      <p class="big">Put your reasons in a file and run one command before your bot trades. There is nothing to install, no account and no key.</p>
+      <p class="go"><a class="main" href="/app#script">Get the code</a></p>
+    </div>
+    <figure class="terminal" data-scene="perform" aria-label="Example output of the script">
+      <p class="typed"><span class="type">node check.mjs reasons.json</span></p>
+      <p data-status="ALIVE"><b>HOLDS</b> NVDA ALIVE: revenue was up 103.2% on a year earlier. The reason needs growth above 25%.</p>
+      <p data-status="ALIVE"><b>HOLDS</b> TSM ALIVE: revenue was up 63.5% on the same month a year earlier. The reason needs growth.</p>
+      <p data-status="WEAKENED"><b>STOP</b> TSLA WEAKENED: net income was down 42.7% on a year earlier. The reason needs growth.</p>
+      <p>exit 1</p>
+      <figcaption>Output from 21 December 2026, shortened.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sheets" aria-labelledby="exit-title">
+  <div class="inner"><h2 id="exit-title">Your bot reads one digit</h2></div>
+  <ol class="stack digits" data-scene="stack">
+    <li data-status="ALIVE"><div><b>0</b><div><h3>Every reason holds</h3><p>Place your order only on this one.</p></div></div></li>
+    <li data-status="WEAKENED"><div><b>1</b><div><h3>At least one does not</h3><p>It is weakened, dead or unknown. The output says which one and why.</p></div></div></li>
+    <li data-status="UNKNOWN"><div><b>2</b><div><h3>The check itself failed</h3><p>Nothing is confirmed, so treat it as a stop.</p></div></div></li>
+  </ol>
+</section>
+
+<section class="pin code" data-scene="code" aria-labelledby="contract-title">
+  <div class="hold"><div class="inner split">
+    <div>
+      <h2 id="contract-title">Or let a contract check it</h2>
+      <ol class="explain">
+        <li><h3>Ask the board</h3><p>The contract reads our numbers on Robinhood Chain and judges them against your own limit.</p></li>
+        <li><h3>Stop unless it is alive</h3><p>Weakened, dead and unknown all stop it. A reason also ends after a year.</p></li>
+        <li><h3>Then do your action</h3><p>Put a swap or anything else here. Never put the check on a withdrawal, because missing data would lock people in.</p></li>
+      </ol>
+      <p class="fine">Neither the board nor the example has been audited. The board holds our public list, not every company.</p>
+    </div>
+    <pre aria-label="Part of the example contract"><span data-step="0">(status,,) = board.check(</span><span data-step="0">    source, growth ? 1 : 0, above, sinceDay, 2</span><span data-step="0">);</span><span> </span><span>function act() external {</span><span>    if (msg.sender != owner) revert NotOwner();</span><span data-step="1">    if (block.timestamp / 1 days &gt; sinceDay + 365)</span><span data-step="1">        revert ReasonExpired();</span><span data-step="1">    uint8 status = reasonStatus();</span><span data-step="1">    if (status != 1)</span><span data-step="1">        revert ReasonNotAlive(status);</span><span data-step="2">    ++actions;</span><span data-step="2">    // Your own action goes here, such as a swap.</span><span>}</span></pre>
+  </div></div>
+</section>
+
+<section class="tint" aria-labelledby="start-title">
+  <div class="inner">
+    <div class="lead"><h2 id="start-title">Start with the script</h2><p>It runs on Node or Python, with no packages to install.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>Save two files</h3><p><a href="/examples/check.mjs" download>check.mjs</a> or <a href="/examples/check.py" download>check.py</a>, and <a href="/examples/reasons.json" download>reasons.json</a>.</p></li>
+      <li><h3>Write your reasons in the file</h3><p>Each one has an asset, a number and a limit. You can check 20 at a time.</p></li>
+      <li><h3>Run it before your bot trades</h3><p>Trade only when the exit code is 0. The script marks the place for your own order.</p></li>
+    </ol>
+    <p class="go"><a class="next" href="/docs#script">Every field explained</a><a class="next" href="/docs#board">The contract explained</a></p>
+  </div>
+</section>

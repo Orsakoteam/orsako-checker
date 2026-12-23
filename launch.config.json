@@ -1,0 +1,12 @@
+{
+  "ponsVersion": null,
+  "name": "Orsako",
+  "symbol": "ORS",
+  "description": "Checks whether the reason you hold a crypto token or a stock is still true, with public numbers.",
+  "logo": "https://orsako.com/logo.png",
+  "socials": { "twitter": "", "telegram": "", "discord": "", "website": "https://orsako.com", "farcaster": "" },
+  "creatorFeeRecipient": null,
+  "creatorTaxBps": 0,
+  "buybackEnabled": false,
+  "openingBuyEth": "0"
+}

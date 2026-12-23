@@ -1,0 +1,120 @@
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createWalletClient, encodeDeployData, encodeFunctionData, isAddress, formatEther, http, numberToHex, pad, type Address, type Hex } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { boardAbi } from "../src/board/abi.ts";
+import { bundle, planCalls, readBoard, type SourceData } from "../src/board/plan.ts";
+import { makeClient, robinhoodChain } from "../src/chain.ts";
+import { fetchAllPeriods, sourceId } from "../src/reasons/fetch.ts";
+import type { Reason } from "../src/reasons/types.ts";
+
+// Nothing is sent without --send. Until then every command only reads and estimates.
+const at = (path: string) => new URL(`../${path}`, import.meta.url);
+const json = <T>(path: string) => JSON.parse(readFileSync(at(path), "utf8")) as T;
+const send = process.argv.includes("--send");
+const key = process.env["BOARD_KEY"] as Hex | undefined;
+const account = key ? privateKeyToAccount(key) : undefined;
+const from: Address = account?.address ?? "0x000000000000000000000000000000000000bEEF";
+const client = makeClient();
+const config = json<{ address: Address | null }>("board.config.json");
+const artifact = () => json<{ bytecode: { object: Hex }; deployedBytecode: { object: Hex } }>("out/ReasonBoard.sol/ReasonBoard.json");
+
+async function transact(tx: { to?: Address; data: Hex }) {
+  if (!account) throw new Error("No wallet yet. Run npm run board:wallet first.");
+  if ((await client.getChainId()) !== robinhoodChain.id) throw new Error("The RPC is not Robinhood Chain.");
+  const wallet = createWalletClient({ account, chain: robinhoodChain, transport: http(process.env["RPC_URL"]) });
+  const hash = await wallet.sendTransaction({ ...tx });
+  const receipt = await client.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`Transaction ${hash} failed`);
+  console.log(`Sent ${hash}, cost ${formatEther(receipt.gasUsed * receipt.effectiveGasPrice)} ETH`);
+  return receipt;
+}
+
+const cost = async (gas: bigint) => `${gas} gas, about ${formatEther(gas * (await client.getGasPrice()))} ETH`;
+
+/** Creates the wallet that pays for gas. The key goes straight into .env and is never printed. */
+function wallet() {
+  if (account) return console.log(`Wallet already exists: ${account.address}`);
+  const fresh = generatePrivateKey();
+  const start = existsSync(at(".env")) ? "\n" : "";
+  appendFileSync(at(".env"), `${start}BOARD_KEY=${fresh}\n`, { mode: 0o600 });
+  console.log(`Wallet created: ${privateKeyToAccount(fresh).address}\nIts key is in .env on this computer. Never share or upload that file.`);
+}
+
+/** Creates the second wallet, for the server. It may only publish numbers, so it never controls the contract. */
+function serverWallet() {
+  if (existsSync(at(".env.server"))) throw new Error(".env.server already exists. Not overwriting a key.");
+  const fresh = generatePrivateKey();
+  writeFileSync(at(".env.server"), `BOARD_KEY=${fresh}\n`, { mode: 0o600, flag: "wx" });
+  console.log(`Server wallet created: ${privateKeyToAccount(fresh).address}\nIts key is in .env.server on this computer. Never share that file.`);
+}
+
+async function deploy() {
+  if (config.address) throw new Error(`Already deployed at ${config.address}`);
+  const data = encodeDeployData({ abi: boardAbi, bytecode: artifact().bytecode.object, args: [from, from] });
+  console.log(`Deploy: ${await cost(await client.estimateGas({ account: from, data }))}`);
+  if (!send) return console.log("Nothing was sent. Add -- --send to deploy.");
+  const { contractAddress } = await transact({ data });
+  if (!contractAddress) throw new Error("No contract address in the receipt");
+  writeFileSync(at("board.config.json"), JSON.stringify({ address: contractAddress }, null, 2) + "\n");
+  console.log(`Board: ${contractAddress}`);
+}
+
+/** Lets another wallet publish numbers. Only the owner can do this, and can undo it the same way. */
+async function authorize() {
+  const next = process.argv[3];
+  if (!next || !isAddress(next)) throw new Error("Give the address: npm run board:authorize -- 0x...");
+  if (!config.address) throw new Error("Deploy the board first.");
+  const data = encodeFunctionData({ abi: boardAbi, functionName: "setPublisher", args: [next] });
+  console.log(`New publisher ${next}: ${await cost(await client.estimateGas({ account: from, to: config.address, data }))}`);
+  if (!send) return console.log("Nothing was sent. Add --send to authorize.");
+  await transact({ to: config.address, data });
+}
+
+/** Which jobs this wallet has on the board. Before deployment it is assumed to have both. */
+async function rolesOf(address: Address | null) {
+  if (!address) return { owner: true, publisher: true };
+  const read = (functionName: "owner" | "publisher") => client.readContract({ address, abi: boardAbi, functionName });
+  const [owner, publisher] = await Promise.all([read("owner"), read("publisher")]);
+  const roles = { owner: owner === from, publisher: publisher === from };
+  if (!roles.owner && !roles.publisher) throw new Error(`${from} is neither the owner nor the publisher of the board.`);
+  return roles;
+}
+
+async function publish() {
+  const roles = await rolesOf(config.address);
+  const reasons = json<Reason[]>("data/reasons.json");
+  const [periods, existing] = await Promise.all([fetchAllPeriods(reasons.map((r) => r.evidence)), readBoard(client, config.address)]);
+  const wanted: SourceData[] = [...new Map(reasons.map((r) => [sourceId(r.evidence), r.evidence]))]
+    .map(([k, evidence]) => ({ key: k, evidence, periods: periods.get(k) ?? [] }));
+  const { calls, lines, warnings, held } = planCalls(wanted, existing, roles, process.argv.includes("--force"));
+  for (const line of lines) console.log(line);
+  for (const w of warnings) console.log(`CHECK  ${w}`);
+  for (const h of held) console.log(`HELD   ${h}`);
+  if (held.length) process.exitCode = 1;
+  if (calls.length === 0) return console.log(held.length ? "Nothing else to publish." : "The board is up to date.");
+
+  const data = bundle(calls);
+  // Before deployment, estimate against a pretend copy of the contract with this wallet as owner and publisher.
+  const pretend: Address = "0x00000000000000000000000000000000c0de0002";
+  const me = pad(from, { size: 32 });
+  const gas = config.address
+    ? await client.estimateGas({ account: from, to: config.address, data })
+    : await client.estimateGas({
+        account: from, to: pretend, data,
+        stateOverride: [{ address: pretend, code: artifact().deployedBytecode.object, stateDiff: [0, 2].map((slot) => ({ slot: numberToHex(slot, { size: 32 }), value: me })) }],
+      });
+  console.log(`Publish: ${await cost(gas)}`);
+  if (!send) return console.log("Nothing was sent. Add -- --send to publish.");
+  if (!config.address) throw new Error("Deploy the board first.");
+  await transact({ to: config.address, data });
+}
+
+const commands: Record<string, () => void | Promise<void>> = { wallet, "server-wallet": serverWallet, deploy, authorize, publish };
+const run = commands[process.argv[2] ?? ""];
+if (!run) throw new Error(`Commands: ${Object.keys(commands).join(", ")}`);
+try {
+  await run();
+} catch (e) {
+  console.error((e as { shortMessage?: string }).shortMessage ?? (e as Error).message);
+  process.exitCode = 1;
+}

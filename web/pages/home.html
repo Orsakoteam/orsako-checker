@@ -1,0 +1,169 @@
+<!-- title: Orsako: is your reason still true? -->
+<!-- description: Orsako keeps the reason you hold a token or a stock, and checks it against real numbers. For people and for AI agents, on Robinhood Chain. -->
+<!-- closing: What is your reason? -->
+<!-- open: /app Open the app -->
+<!-- next: /check Check a reason -->
+<section class="stage hero home" data-scene="hero" data-status="UNKNOWN" aria-labelledby="title">
+  <div class="wash" aria-hidden="true"></div>
+  <div class="inner">
+    <div class="pitch">
+      <h1 id="title">You bought it for a reason. Is it still true?</h1>
+      <div>
+        <p>Orsako checks if the reason you hold a token or a stock is still true. You write the reason. We look up the real number behind it, such as what a project earns, and say if it holds. Your AI agent can ask us too, before it buys.</p>
+        <p class="go"><a class="next" href="/app#connect">Connect your agent</a><a class="next" href="/how-it-works">How it works</a></p>
+      </div>
+    </div>
+    <div class="finder" id="hero-find"></div>
+    <form class="check-line" id="hero-say" aria-label="Your reason">
+      <p><span data-part="verb">I hold</span> <b data-part="asset">…</b> because <span data-part="measure">its revenue</span>
+        <button type="button" class="slot" data-part="rule" aria-haspopup="menu" aria-label="Condition">…</button>
+        <span class="slot amount"><span data-part="dollar" hidden>$</span><span class="num"><span data-part="mirror" aria-hidden="true"></span><input data-part="value" inputmode="decimal" autocomplete="off" aria-label="Amount"></span> <button type="button" data-part="unit" aria-haspopup="menu" aria-label="Unit">%</button></span></p>
+    </form>
+    <div class="scene">
+      <svg class="rope" aria-hidden="true"></svg>
+      <div class="verdict">
+        <p class="word"></p>
+        <p class="why"></p>
+      </div>
+    </div>
+    <div class="examples"><div class="chips picks" role="group" aria-label="Choose an example"></div><p class="on"><a class="next" href="/app">Keep this reason in the app</a><button type="button" class="next stop" hidden>Pause the examples</button></p></div>
+  </div>
+</section>
+
+<section class="pin forget" data-scene="forget" aria-labelledby="problem-title">
+  <div class="hold">
+    <svg class="price" aria-hidden="true"></svg><i class="dot" aria-hidden="true"></i>
+    <div class="inner">
+      <h2 id="problem-title">Everyone watches the price. Who rereads the reason?</h2>
+      <p class="giant">I bought it because <span class="loose">its revenue keeps growing.</span></p>
+      <div class="after">
+        <p>A year later the chart is all you look at. The revenue may have stopped growing months ago, and nobody went back to check.</p>
+      </div>
+      <p class="day" aria-hidden="true">Day <b>365</b></p>
+    </div>
+  </div>
+</section>
+
+<section class="pin year tint" data-scene="year" aria-labelledby="year-title">
+  <div class="hold">
+    <div class="inner year-top">
+      <div>
+        <h2 id="year-title">Behind a token there are numbers too</h2>
+        <p>Crypto projects earn in the open, month after month. These are our own public reasons that were true in <span data-first>February</span>. Watch how long they last.</p>
+      </div>
+      <p class="clock" aria-hidden="true"><b></b><span></span></p>
+    </div>
+    <ul class="hangers"></ul>
+    <p class="inner fine">Judged with the numbers DefiLlama shows today; past months can be revised. A dead reason is not a verdict on the token. It means that this one sentence stopped being true.</p>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="three-title">
+  <div class="inner">
+    <div class="lead"><h2 id="three-title">How one check works</h2><p>Three steps, with a real example from our own list.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>You write a reason with a number in it</h3><p>“{{aavesay}}” It says what you hold, which number matters, and when you would change your mind.</p></li>
+      <li><h3>We look up the number</h3><p>For crypto we read DefiLlama, for companies their official filings, and for GPUs the Akash network. You get a link to the source, so you can check us.</p></li>
+      <li><h3>You get one of four answers</h3><p>Alive, weakened, dead or unknown. Today this one is <b>{{aavewordlow}}</b>. {{aavewhy}}</p></li>
+    </ol>
+    <div class="pairs">
+      <div><h3>You hold tokens or stocks</h3><p>Keep your reasons in the app and see which ones broke since your last visit. <a href="/check">Check a reason</a></p></div>
+      <div><h3>You let an AI agent trade for you</h3><p>It asks us first, and shows you the order only when the reason holds. <a href="/agents">Connect your agent</a></p></div>
+      <div><h3>You build a bot or a contract</h3><p>Run one script, or read our board on Robinhood Chain. <a href="/build">Build with it</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ink news" data-scene="open" aria-labelledby="news-title">
+  <div class="inner">
+    <h2 id="news-title">Now AI agents can buy for you too</h2>
+    <div class="split">
+      <div>
+        <p class="count" data-roll>250,000</p>
+        <p>customers have opened an Agentic Trading account at Robinhood since May. On 17 December 2026 Robinhood brought it to Muse, ChatGPT and Grok Bot, so people can ask an AI to trade stocks, options and crypto.</p>
+      </div>
+      <figure>
+        <blockquote data-scene="light">AI agents can make errors, misinterpret instructions, act on incomplete or outdated information, and may behave in unexpected ways.</blockquote>
+        <figcaption>Robinhood's own warning, in <a href="https://robinhood.com/newsroom/robinhood-muse-chatgpt-grokbot/" target="_blank" rel="noopener noreferrer">its announcement</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="ink gate" data-scene="gate" aria-labelledby="gate-title">
+  <div class="inner">
+    <h2 id="gate-title">So we built the check that comes first</h2>
+    <p class="big">Your agent asks Orsako before it orders. If the reason holds, the order goes on to you for approval. If it is weakened, dead or unknown, the agent is told to stop.</p>
+  </div>
+{{gate}}
+  <div class="inner"><p class="fine">These are our own public reasons with today's numbers, used as pretend orders. An agent can ignore its instructions, so keep order approval switched on.</p></div>
+</section>
+
+<section class="line" data-scene="line" aria-labelledby="line-title">
+  <div class="hold">
+    <div class="inner"><h2 id="line-title">Seven ways to use it</h2></div>
+    <div class="view-line">
+      <ul class="track">
+        <li><div class="card-tag" data-kind="check"><div class="toy" aria-hidden="true"><b>Alive</b><b>Weakened</b><b>Dead</b></div><h3><a href="/check">Check a reason</a></h3><p>Write why you hold it. See today whether the numbers still agree.</p></div></li>
+        <li><div class="card-tag" data-kind="ask"><div class="toy" aria-hidden="true"><b>Claude</b><b>DeepSeek</b><b>GPT</b><b>Gemini</b><b>Grok</b></div><h3><a href="/ask-ai">Ask AI</a></h3><p>Say it in your own words, and pick which of five AIs answers.</p></div></li>
+        <li><div class="card-tag" data-kind="agent"><div class="toy" aria-hidden="true"><b>Buy it.</b><b>Reason first.</b></div><h3><a href="/agents">Connect your agent</a></h3><p>Grok, ChatGPT or Claude checks with us before it places an order.</p></div></li>
+        <li><div class="card-tag" data-kind="gpu"><div class="toy" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3><a href="/gpu">GPU rent</a></h3><p>What AI computing costs, how much of it is rented, and a machine you can rent by the hour.</p></div></li>
+        <li><div class="card-tag" data-kind="public"><div class="toy" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h3><a href="/public-reasons">Public reasons</a></h3><p>Our own list, checked every day and written to Robinhood Chain.</p></div></li>
+        <li><div class="card-tag" data-kind="build"><div class="toy" aria-hidden="true"><b>0</b><b>1</b><b>2</b></div><h3><a href="/build">Build with it</a></h3><p>A short script or contract that acts only while the reason is true.</p></div></li>
+        <li><div class="card-tag" data-kind="private"><div class="toy" aria-hidden="true"><i></i><i></i><i></i></div><h3><a href="/privacy">Privacy</a></h3><p>No account, and no wallet to check a reason. Your reasons stay in your browser.</p></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="tint wide-names" data-scene="rows" aria-labelledby="ai-title">
+  <div class="inner">
+    <h2 id="ai-title">Works with the AI you like</h2>
+  </div>
+  <ul class="names">{{ainames}}</ul>
+  <ul class="names thin">{{appnames}}</ul>
+  <div class="inner two">
+    <div><h3>In our chat</h3><p>{{ailist}}. You choose who answers.</p></div>
+    <div><h3>From your own app</h3><p>{{applist}}, and other apps that accept MCP servers.</p></div>
+  </div>
+</section>
+
+<section class="ink chain" aria-labelledby="chain-title">
+  <div class="inner">
+    <div class="lead"><h2 id="chain-title">Written on Robinhood Chain</h2><p>Every day our server writes the new numbers behind our public reasons to ReasonBoard, our data contract. The address below is that board. It is not the <a href="/token">$ORS token</a>: it holds no money, and there is nothing to buy or sell here. Any bot or contract can read it for free and judge for itself. Chain ID 4663. Its source code is verified on the block explorer; it has not been audited yet.</p></div>
+    <p class="address" data-scene="light" aria-hidden="true">0x21 6F31 d45A a575 Be6a d4eD 7B71 a947 A291 Dad1 c7</p>
+    <div class="copy"><code>0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7</code></div>
+    <p class="go"><a class="next" href="https://robinhoodchain.blockscout.com/address/0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7?tab=contract" target="_blank" rel="noopener noreferrer">Read its source code</a><a class="next" href="/public-reasons">See the public reasons</a></p>
+  </div>
+</section>
+
+<section class="plain cover" aria-labelledby="cover-title">
+  <div class="inner">
+    <h2 id="cover-title">Crypto, stocks and GPUs, with the source next to every number</h2>
+    <dl class="counts">
+      <div><dd data-roll>{{crypto}}</dd><dt>crypto projects, from DefiLlama</dt></div>
+      <div><dd data-roll>{{stocks}}</dd><dt>companies, from filings at the SEC and the Taiwan Stock Exchange</dt></div>
+      <div><dd data-roll>{{robinhood}}</dd><dt>of them can be found on Robinhood</dt></div>
+      <div><dd data-roll>{{gpurented}}</dd><dt>GPUs rented on Akash last week, a sign of demand for AI computing</dt></div>
+    </dl>
+    <p class="big">Fixed rules give the status, so the same numbers always give the same answer. It is free, and it never touches your money.</p>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="ask-title">
+  <div class="inner">
+    <h2 id="ask-title">Questions people ask first</h2>
+    <div class="faq">
+      <details><summary>Is it free?</summary><p>Yes. Checking a reason is free and stays free, for you and for your agent. Ask AI is free for up to 20 messages a day. Renting a GPU machine costs money, and the price is shown before you pay.</p></details>
+      <details><summary>Do I need an account or a wallet?</summary><p>No, not to check a reason. You need a wallet only to rent a GPU, or to use the $ORS token after it has launched.</p></details>
+      <details><summary>Does Orsako tell me what to buy or sell?</summary><p>No. It tells you if the reason you gave is still true. A reason can be true while the price falls. The decision stays with you, and none of this is investment advice.</p></details>
+      <details><summary>Can it buy or sell for me?</summary><p>No. We have no access to your broker or your wallet. Your own agent places orders at your own broker, and you approve them there.</p></details>
+      <details><summary>Where do the numbers come from?</summary><p>From DefiLlama for crypto projects, from company filings at the SEC and the Taiwan Stock Exchange, and from Akash for GPUs. Every number has a link to its source.</p></details>
+      <details><summary>Is there AI in the answer?</summary><p>Not in the status. Fixed rules decide it, so the same numbers always give the same answer. In Ask AI, an AI explains the result and adds its own view, which is marked as such.</p></details>
+      <details><summary>Who can see my reasons?</summary><p>Nobody, unless you share them. They stay in your browser. What you type in Ask AI goes to the AI you choose, and what your agent sends us is checked and not stored.</p></details>
+      <details><summary>What is $ORS?</summary><p>It is the Orsako token, on Robinhood Chain. <a href="/token">The token page</a> says if it has launched, what it is for and which address is the real one.</p></details>
+      <details><summary>Is Orsako part of Robinhood?</summary><p>No. We use Robinhood Chain, which is open to everyone. Robinhood did not make Orsako and does not endorse it.</p></details>
+    </div>
+    <p class="go"><a class="next" href="/docs">Read the docs</a></p>
+  </div>
+</section>

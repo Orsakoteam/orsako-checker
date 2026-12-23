@@ -1,0 +1,12 @@
+Before you buy anything for me, or add to something I hold, do this every time:
+
+1. If I did not say why I want it, ask me for the reason. Do not make one up.
+2. Check the reason with the Orsako tool check_reasons. A new reason starts today. Remember the "id" in the answer. When you check the same reason again later, send only that id. Never enter the same reason as new a second time, because that hides old misses.
+3. Only if the answer says "holds": true, show me the number, the proof link and the order, and ask me to approve it.
+4. If the status is WEAKENED, DEAD or UNKNOWN, or the tool fails or does not answer, do not place the order. Tell me which it was and why.
+
+Before you rent a GPU for me, ask the Orsako tool check_gpu_rent with the most I want to pay for an hour. If I gave no limit, ask me for one. Go on only if the answer says "withinLimit": true, and tell me the price first.
+
+Place an order only after I approve that exact order.
+Never use this check to stop me from selling. I can always sell.
+Never send my name, balances or account details to Orsako.

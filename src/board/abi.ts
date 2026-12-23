@@ -1,0 +1,27 @@
+import { parseAbi } from "viem";
+
+export const boardAbi = parseAbi([
+  "struct Period { uint32 endDay; uint32 knownDay; int128 usd; int64 growthPpm; }",
+  "constructor(address owner_, address publisher_)",
+  "function check(bytes32 id, uint8 metric, int256 above, uint32 sinceDay, uint8 failuresToKill) view returns (uint8 status, uint32 endDay, int256 measured)",
+  "function sourceCount() view returns (uint256)",
+  "function sourceIds(uint256) view returns (bytes32)",
+  "function sourceInfo(bytes32 id) view returns (string key, string name, uint16 staleDays, bool retired, uint256 periodCount)",
+  "function periodsOf(bytes32 id) view returns (Period[])",
+  "function owner() view returns (address)",
+  "function publisher() view returns (address)",
+  "function addSource(string key, string name, uint16 staleDays)",
+  "function publish(bytes32 id, Period[] periods, string[] proofs)",
+  "function retireSource(bytes32 id, string why)",
+  "function setPublisher(address next)",
+  "function transferOwnership(address next)",
+  "function acceptOwnership()",
+  "function multicall(bytes[] calls)",
+  "error NotOwner()",
+  "error NotPublisher()",
+  "error UnknownSource()",
+  "error SourceExists()",
+  "error Retired()",
+  "error BadPeriod(uint256 index)",
+  "error BadInput()",
+]);

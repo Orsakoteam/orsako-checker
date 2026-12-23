@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' data:; frame-src https://orsako.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17123f">
+<meta name="description" content="Write down why you hold a token or a stock, and check whether the reason is still true. Your reasons stay on your device.">
+<title>Orsako app: check before your agent buys</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="https://app.orsako.com/">
+<link rel="manifest" href="/app/manifest.json">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body class="app" data-status="UNKNOWN">
+<a class="skip" href="#start">Skip to the content</a>
+<aside class="rail">
+  <a class="brand" href="https://orsako.com/" aria-label="Orsako, home page">{{mark}}<span>Orsako</span></a>
+  <button type="button" class="find" id="find"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg><span>Find an asset</span><kbd>Ctrl K</kbd></button>
+  <nav id="tabs" aria-label="App">
+    <span class="marker" aria-hidden="true"></span>
+    <a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Start</span></a>
+    <a href="#check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v7M7 9h10l3 4v9H4v-9z"/></svg><span>Check a reason</span><span class="short" aria-hidden="true">Check</span></a>
+    <a href="#yours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span>Your reasons</span><span class="short" aria-hidden="true">Yours</span><b id="count" hidden></b></a>
+    <a href="#connect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg><span>Connect your agent</span><span class="short" aria-hidden="true">Agent</span></a>
+    <p>More tools</p>
+    <a class="extra" href="#ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask AI</span></a>
+    <a class="extra" href="#public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><span>Public reasons</span></a>
+    <a class="extra" href="#rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Rent a GPU</span></a>
+    <button type="button" id="more-tools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
+  </nav>
+  <button type="button" class="wallet" data-wallet aria-haspopup="dialog" aria-label="Connect wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20V8H6.5M16 13.7h.01"/></svg><span>Connect wallet</span></button>
+  <p class="out"><a href="https://orsako.com/">Home page</a><a href="https://orsako.com/docs">Docs</a><a href="https://orsako.com/how-it-works">How it works</a><a href="https://orsako.com/privacy">Privacy</a><a href="https://x.com/orsakoRH" target="_blank" rel="me noopener noreferrer">Orsako on X</a></p>
+</aside>
+<main>
+  <section data-view hidden id="start" class="start" aria-labelledby="start-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="start-title">Check before your agent buys</h1>
+        <p>Pick something you hold or want to buy, and say why. Orsako looks up the real number behind the reason and tells you if it is still true.</p>
+      </div>
+      <button type="button" class="begin" id="begin" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg><span>What do you hold or want to buy?</span><b>Check</b></button>
+      <div class="mine-now" id="mine-now" hidden>
+        <h2 class="small-title">Your reasons today</h2>
+        <div class="quick" id="quick"></div>
+      </div>
+
+      <p id="news" class="news" hidden></p>
+
+      <div class="path-line">
+        <span class="beam" aria-hidden="true"></span>
+        <ol class="hung" id="flow">
+          <li><a href="#check" data-go="check"><i class="cordlet" aria-hidden="true"></i><span class="n">1</span><strong>Check a reason</strong><span>Pick a token or a stock and set your condition. The answer is Alive, Weakened or Dead.</span><em id="flow-check"></em></a></li>
+          <li><a href="#yours" data-go="yours"><i class="cordlet" aria-hidden="true"></i><span class="n">2</span><strong>Keep it</strong><span>It stays in this browser. Come back and see what changed since the day you kept it.</span><em id="flow-yours"></em></a></li>
+          <li><a href="#connect" data-go="connect"><i class="cordlet" aria-hidden="true"></i><span class="n">3</span><strong>Let your agent ask</strong><span>Your AI, bot or contract checks the reason with us before it places an order.</span><em id="flow-connect">Free, without a key</em></a></li>
+        </ol>
+      </div>
+
+      <div id="market" class="market" role="region" aria-labelledby="market-title" hidden>
+        <div class="market-top">
+          <h2 id="market-title">What the numbers say now</h2>
+          <p id="fresh" class="fresh"></p>
+        </div>
+        <div class="market-filters">
+          <div class="chips" id="market-kind" role="group" aria-label="Show one kind"></div>
+          <div class="chips" id="market-way" role="group" aria-label="Show by change"></div>
+          <input type="search" id="market-words" placeholder="Filter this list" aria-label="Filter this list" autocomplete="off">
+        </div>
+        <table id="market-table">
+          <thead><tr>
+            <th data-by="name"><button type="button">Asset</button></th>
+            <th data-by="amount" class="number"><button type="button">Newest number</button></th>
+            <th data-by="change" class="number"><button type="button">Change</button></th>
+            <th class="history">Last 12</th>
+            <th><span class="hidden">Check</span></th>
+          </tr></thead>
+          <tbody id="market-rows"></tbody>
+        </table>
+        <p id="market-none" class="market-none" hidden></p>
+        <button type="button" class="more" id="market-more"></button>
+        <p class="fine">Crypto compares a month with the three months before it. Stocks compare a quarter with the same quarter a year earlier. GPUs compare a week with the 13 weeks before it. A change says nothing about the price.</p>
+      </div>
+
+      <h2 class="small-title">More tools</h2>
+      <ul class="tools-list">
+        <li><a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words, in any language</span><em id="tool-ask"></em></a></li>
+        <li><a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span><em id="tool-public"></em></a></li>
+        <li><a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>A machine by the hour, paid in ETH</span><em id="tool-gpu"></em></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section data-view hidden id="check" class="stage" data-status="UNKNOWN" aria-labelledby="title">
+    <div class="wash" id="wash" aria-hidden="true"></div>
+    <div class="inner">
+      <div class="intro">
+        <h1 id="title">Does your reason still hold?</h1>
+        <p>Select an underlined part to change it.</p>
+      </div>
+      <form id="writer">
+        <p class="sentence"><span id="verb">I hold</span>
+          <button type="button" class="slot" id="asset" aria-haspopup="dialog" aria-label="Asset you hold">…</button>
+          because
+          <button type="button" class="slot" id="measure" aria-haspopup="menu" aria-label="Number your reason depends on">…</button>
+          <button type="button" class="slot" id="rule" aria-haspopup="menu" aria-label="Condition">…</button>
+          <span class="slot amount"><span id="dollar" hidden>$</span><span class="num"><span id="mirror" aria-hidden="true"></span><input id="value" inputmode="decimal" autocomplete="off" aria-label="Amount"></span> <button type="button" id="unit" aria-haspopup="menu" aria-label="Unit">%</button></span>
+        </p>
+      </form>
+
+      <div class="scene">
+        <svg id="rope" class="rope" role="img" aria-labelledby="rope-label"><title id="rope-label">History of this number</title></svg>
+        <div id="tip" class="tip" hidden></div>
+        <div class="verdict" aria-live="polite">
+          <p class="word" id="word">Checking</p>
+          <p class="why" id="why">Getting the numbers.</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" form="writer" class="main" id="keep">Keep this reason</button>
+        <button type="button" class="line" id="hand-over">Let my agent check this</button>
+        <p class="since">Judged from <button type="button" class="slot small" id="since" aria-haspopup="menu" aria-label="Day the reason starts">today</button></p>
+        <p id="basis" class="basis"></p>
+      </div>
+      <dl id="facts" class="facts"></dl>
+      <div id="others" class="others" hidden><p id="others-title">Check another number of this asset</p><div role="group" aria-labelledby="others-title"></div></div>
+      <ul class="scale-of" id="meanings" aria-label="What the answer means">
+        <li data-status="ALIVE"><b>Alive</b> The number meets your condition.</li>
+        <li data-status="WEAKENED"><b>Weakened</b> It missed once.</li>
+        <li data-status="DEAD"><b>Dead</b> It missed twice in a row. It stays dead.</li>
+      </ul>
+      <p id="need-gpu" class="need-gpu" hidden><a id="to-rent" href="#rent-gpu"></a></p>
+      <p id="problem" class="problem" role="alert" hidden></p>
+      <div id="numbers"></div>
+    </div>
+  </section>
+
+  <section data-view hidden id="yours" class="plain" aria-labelledby="kept-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="kept-title">Your reasons</h1>
+        <p>Saved in this browser and checked in this browser. We never receive them.</p>
+      </div>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 220 120" aria-hidden="true"><path class="cord dash" d="M4 22C60 44 150 44 216 22"/><path class="tag" d="M92 62l12-13h12l12 13v44H92z"/><path class="cord" d="M110 38v12"/></svg>
+        <div><h2>Nothing kept yet</h2><p>Check a reason first. Then press “Keep this reason” and it hangs here with the number of that day.</p><button type="button" class="main" id="first-check">Check a reason</button></div>
+      </div>
+      <p id="kept-sum" class="kept-sum" hidden></p>
+      <div id="tell" class="tell" hidden>
+        <div>
+          <h2 id="tell-title"></h2>
+          <p id="tell-text" role="status"></p>
+          <details id="tell-more"><summary>What our server keeps for this</summary><p>An address that your browser's maker gives this browser, and which numbers you follow. Never your reason or your limit. Turning this off deletes both. The message names the asset, so anyone who sees your screen can read it.</p></details>
+        </div>
+        <button type="button" id="tell-switch" class="switch" role="switch" aria-checked="false" aria-labelledby="tell-title"><span></span></button>
+      </div>
+      <ul id="kept" class="kept"></ul>
+    </div>
+  </section>
+
+  <section data-view hidden id="public" class="plain" aria-labelledby="public-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="public-title">Public reasons</h1>
+        <p>Our own list. The numbers go to a board on Robinhood Chain every day, where bots and contracts can read them. Each reason counts only from the day it was written.</p>
+      </div>
+      <div class="chips" id="filter" role="group" aria-label="Show reasons by status"></div>
+      <ul id="board" class="board"></ul>
+      <button type="button" class="more" id="more"></button>
+    </div>
+  </section>
+
+  <section data-view hidden id="ask-ai" class="tint" aria-labelledby="chat-title">
+    <div class="inner split">
+      <div>
+        <h1 id="chat-title">Ask AI</h1>
+        <p>Write why you hold something, in any language. A fixed rule gives the status. The AI explains it and adds its own view, which can be wrong.</p>
+        <p class="ais-title" id="ais-title">Choose which AI answers</p>
+        <div class="ais" id="ais" role="radiogroup" aria-labelledby="ais-title"><span class="slide" aria-hidden="true"></span></div>
+        <p class="fine">What you type here goes through our server and OpenRouter to the AI you choose. We do not save it, and we only use AI providers that promise not to keep it. Leave out personal details. Free, up to 20 messages a day each.</p>
+        <p class="fine" id="own-note" hidden>Private AI is different: an open model on a GPU we rent, so your text goes to no AI company. The GPU sleeps when nobody uses it and needs a few minutes to start.</p>
+        <div id="holder" class="holder" hidden></div>
+      </div>
+      <div class="chat">
+        <ol id="talk" aria-live="polite"></ol>
+        <div class="chips" id="starters"></div>
+        <form id="ask">
+          <label for="say" class="hidden">Why do you hold it?</label>
+          <textarea id="say" rows="3" maxlength="2000" required placeholder="I hold AAVE because it keeps earning"></textarea>
+          <div class="send">
+            <button type="submit" class="main" id="askButton">Ask</button>
+          </div>
+        </form>
+        <p id="chat-problem" class="problem" role="alert" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <section data-view hidden id="rent-gpu" class="plain" aria-labelledby="rent-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="rent-title">Rent a GPU</h1>
+        <p>A whole machine by the hour, without an account or an email. We are often not the cheapest, so we show today's price on Akash too.</p>
+      </div>
+      <ol class="stages" id="rent-stages" aria-label="How renting works">
+        <li aria-current="step"><b>Choose</b><span>A card and the hours</span></li>
+        <li><b>Pay</b><span>In ETH on Robinhood Chain</span></li>
+        <li><b>Wait</b><span>One to ten minutes</span></li>
+        <li><b>Log in</b><span>Your hours start now</span></li>
+      </ol>
+      <div id="rent-mine" class="chips machines" role="group" aria-label="Your machines" hidden></div>
+      <div class="renting">
+        <form id="rent-form">
+          <div class="choose">
+            <fieldset><legend>Card</legend><div id="rent-cards" class="gpu-cards"></div></fieldset>
+            <div class="hours"><label for="rent-hours">Time</label><output id="rent-hours-out" for="rent-hours">4 hours</output><input id="rent-hours" type="range" min="1" max="24" value="4"></div>
+            <div id="rent-check" class="rent-check" hidden>
+              <p id="rent-verdict" class="rent-verdict" role="status"></p>
+              <ul id="rent-prices"></ul>
+              <div class="hours"><label for="rent-most">Your limit for an hour</label><output id="rent-most-out" for="rent-most">No limit set</output><input id="rent-most" type="range" min="0" max="10" step="0.05" value="2"></div>
+              <p class="fine">Optional. It stays in this browser. <a id="rent-demand" href="#asset=gpu:all">Check the demand for GPUs</a></p>
+            </div>
+          </div>
+          <aside class="bill" aria-label="Your order">
+            <h2>Your order</h2>
+            <dl><div><dt>Card</dt><dd id="bill-card">None yet</dd></div><div><dt>Time</dt><dd id="bill-time"></dd></div><div><dt>Price an hour</dt><dd id="bill-price"></dd></div><div class="sum"><dt>Total</dt><dd id="rent-total" aria-live="polite"></dd></div></dl>
+            <fieldset id="rent-coin" class="coins" hidden><legend>Pay in</legend><label><input type="radio" name="coin" value="ETH" checked> <b>ETH</b></label><label><input type="radio" name="coin" value="ORS"> <b>$ORS</b> <span id="rent-off"></span></label></fieldset>
+            <button type="submit" class="main" id="rent-go" disabled>Continue to payment</button>
+            <p id="rent-note" class="fine" role="status"></p>
+            <ul class="promises"><li>Your hours start when the machine is ready.</li><li>Not ready in 20 minutes? We owe you the whole amount back.</li><li>You get a login for a terminal, with PyTorch installed.</li></ul>
+            <details><summary>Use your own SSH key</summary><label for="rent-key" class="fine">Your public key. Without it you get a password.</label><input id="rent-key" type="text" placeholder="ssh-ed25519 …" autocomplete="off" spellcheck="false"></details>
+            <p class="fine">The machines stand in data centers of another company, so do not put secrets on them. No mining, attacks, spam or anything illegal: we end such machines without paying back.</p>
+          </aside>
+        </form>
+        <div id="rent-order" class="gpu-order" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-view hidden id="connect" class="plain" aria-labelledby="connect-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="connect-title">Connect your agent</h1>
+        <p>It checks the reason with us before it places an order. Free, without an account or a key, and we never see your order or your money. What does the asking?</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Ways to connect" id="ways">
+        <span class="marker" aria-hidden="true"></span>
+        <button type="button" role="tab" id="t-ai" aria-controls="p-ai">Your AI app</button>
+        <button type="button" role="tab" id="t-script" aria-controls="p-script">A script</button>
+        <button type="button" role="tab" id="t-contract" aria-controls="p-contract">A contract</button>
+      </div>
+
+      <div role="tabpanel" id="p-ai" aria-labelledby="t-ai" class="panel">
+        <ol class="steps">
+          <li>
+            <h3>Add our address</h3>
+            <div class="copy"><code id="mcp"></code></div>
+            <p>It works with these apps, and with others that accept MCP servers.</p>
+            <div class="chips" id="apps" role="group" aria-label="Your AI app"></div>
+            <div id="app-steps" class="app-steps" aria-live="polite"></div>
+          </li>
+          <li>
+            <h3>Try it</h3>
+            <p>Ask your AI this. You should get a status, a number and a link.</p>
+            <div class="copy"><code id="try">Use Orsako to check whether Aave still earns more than $5M a month.</code></div>
+          </li>
+          <li>
+            <h3>Give it the rules</h3>
+            <p>Paste this into your AI's custom instructions. Without it, your AI may forget to check.</p>
+            <div class="copy tall"><pre data-file="/examples/instructions.txt"></pre></div>
+          </li>
+          <li>
+            <h3>Connect your broker</h3>
+            <p>Only if you want your AI to place orders. For Robinhood, follow <a href="https://robinhood.com/us/en/support/articles/onboarding-an-external-agent/" target="_blank" rel="noopener noreferrer">its own steps</a>. The agent trades only in a separate account, with the money you put there, but it can read all your other Robinhood accounts.</p>
+            <p>Keep order approval switched on. Instructions are not a lock: an AI can ignore them, and we cannot stop an order.</p>
+          </li>
+        </ol>
+        <figure class="demo" id="agent-demo" hidden aria-label="Example: an agent checks the reason first">
+          <p class="from you"></p>
+          <p class="from tool"><b>check_reasons</b> <span></span></p>
+          <p class="from ai"></p>
+          <figcaption>An example conversation, with today's real answer.</figcaption>
+        </figure>
+      </div>
+
+      <div role="tabpanel" id="p-script" aria-labelledby="t-script" class="panel" hidden>
+        <ol class="steps">
+          <li>
+            <h3>Write your reasons</h3>
+            <p>Save this as <code>reasons.json</code> and change it. The first run adds an id to each reason: it holds the day the reason started, so leave it there. <a href="/examples/reasons.json" download>Download it</a></p>
+            <div class="copy tall"><pre data-file="/examples/reasons.json"></pre></div>
+          </li>
+          <li>
+            <h3>Put the script next to it</h3>
+            <p>There is nothing to install. Choose <a href="/examples/check.mjs" download>check.mjs</a> for Node or <a href="/examples/check.py" download>check.py</a> for Python.</p>
+            <div class="copy"><code>node check.mjs reasons.json</code></div>
+            <div class="copy"><code>python3 check.py reasons.json</code></div>
+          </li>
+          <li>
+            <h3>Read the exit code</h3>
+            <p><b>0</b> means every reason holds. <b>1</b> means at least one does not. <b>2</b> means the check failed, so nothing is confirmed. Place your order only on 0.</p>
+          </li>
+        </ol>
+        <div class="copy tall side"><pre data-file="/examples/check.mjs"></pre></div>
+      </div>
+
+      <div role="tabpanel" id="p-contract" aria-labelledby="t-contract" class="panel" hidden>
+        <ol class="steps">
+          <li>
+            <h3>Read the board</h3>
+            <p>ReasonBoard is our data contract on Robinhood Chain, chain ID 4663. It holds our public list, not every company. It is not the $ORS token: there is nothing to buy or sell here.</p>
+            <div class="copy"><code>0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7</code></div>
+          </li>
+          <li>
+            <h3>Start from the example</h3>
+            <p>It acts only while its reason is alive. Deploy it with the board address, a source key such as <code>sec:1045810:Revenues</code> for NVIDIA revenue, the kind of number and your limit. <a href="/examples/GuardedAction.sol" download>Download it</a></p>
+          </li>
+          <li>
+            <h3>Put your action in <code>act</code></h3>
+            <p>Never put the check on a withdrawal, because missing data would lock people in. Neither the board nor the example has been audited.</p>
+          </li>
+        </ol>
+        <div class="copy tall side"><pre data-file="/examples/GuardedAction.sol"></pre></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="palette" aria-label="Find an asset">
+  <div class="sheet">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="box">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg>
+      <input id="query" type="text" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Name or ticker" aria-label="Name or ticker">
+      <button type="button" id="close">Close</button>
+    </div>
+    <ul id="results" role="listbox" aria-label="Assets"></ul>
+    <p class="fine" id="found" role="status"></p>
+  </div>
+</dialog>
+<dialog id="tools-more" class="more-box" aria-label="More tools">
+  <div class="grip" aria-hidden="true"></div>
+  <a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words</span></a>
+  <a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span></a>
+  <a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>By the hour, paid in ETH</span></a>
+  <p><a href="https://orsako.com/">Home page</a><a href="https://orsako.com/docs">Docs</a><a href="https://orsako.com/how-it-works">How it works</a><a href="https://orsako.com/privacy">Privacy</a><a href="https://x.com/orsakoRH" target="_blank" rel="me noopener noreferrer">Orsako on X</a></p>
+  <button type="button" class="more" id="more-close">Close</button>
+</dialog>
+<dialog id="wallet-box" class="wallet-box" aria-labelledby="wallet-title">
+  <div class="grip" aria-hidden="true"></div>
+  <h2 id="wallet-title">Connect wallet</h2>
+  <div id="wallet-body"></div>
+  <button type="button" class="more" id="wallet-close">Close</button>
+</dialog>
+<div id="toasts" aria-live="polite"></div>
+</body>
+</html>

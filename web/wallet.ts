@@ -1,0 +1,188 @@
+// "Connect wallet" in the app. It is only needed to rent a GPU or to use $ORS; checking a reason never needs it.
+// Wallets announce themselves to the page (EIP-6963), so no outside script and no other company is involved.
+// The app asks a wallet for its address, a plain payment or a signed text. It never asks for an approval to spend.
+import { button, el, toast } from "./motion.ts";
+
+type Wallet = { request: (r: { method: string; params?: unknown[] }) => Promise<unknown>; on?: (event: string, run: (value: never) => void) => void };
+type Found = { id: string; name: string; icon: string; wallet: Wallet };
+type Open = { found: Found; address: string };
+const STORE = "orsako.wallet.v1", CHAIN = "0x1237";
+const MISSING = "No wallet was found in this browser.";
+
+const found = new Map<string, Found>();
+let open: Open | undefined, waiting: { done: (o: Open) => void; stop: (e: unknown) => void } | undefined, token: string | undefined;
+const listening = new Set<string>();
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+export const walletError = (e: unknown) => {
+  const { code, message } = e as { code?: number; message?: string };
+  return code === 4001 ? "You cancelled. Nothing was sent." : (message ?? "That did not work. Try again.");
+};
+
+function remember(id: string | undefined) {
+  try {
+    if (id) localStorage.setItem(STORE, id);
+    else localStorage.removeItem(STORE);
+  } catch {
+    // Storage is blocked: the visitor connects again next time.
+  }
+}
+function remembered(): string | null {
+  try {
+    return localStorage.getItem(STORE);
+  } catch {
+    return null;
+  }
+}
+
+function set(next: Open | undefined) {
+  open = next;
+  for (const b of document.querySelectorAll<HTMLElement>("[data-wallet]")) {
+    b.querySelector("span")!.textContent = next ? short(next.address) : "Connect wallet";
+    b.setAttribute("aria-label", next ? `Your wallet ${short(next.address)}` : "Connect wallet");
+    b.toggleAttribute("data-on", next !== undefined);
+  }
+  if ($<HTMLDialogElement>("wallet-box").open) draw();
+}
+
+/** Old wallets do not announce themselves, but put themselves on the page. */
+function all(): Found[] {
+  const old = (window as unknown as { ethereum?: Wallet }).ethereum;
+  if (found.size || !old) return [...found.values()];
+  return [{ id: "browser", name: "Browser wallet", icon: "", wallet: old }];
+}
+
+async function connect(f: Found, quiet = false): Promise<void> {
+  const [address] = (await f.wallet.request({ method: quiet ? "eth_accounts" : "eth_requestAccounts" })) as string[];
+  if (!address) {
+    if (quiet) return;
+    throw new Error("Your wallet shared no address. Unlock it and try again.");
+  }
+  if (!listening.has(f.id)) {
+    listening.add(f.id);
+    f.wallet.on?.("accountsChanged", ((a: string[]) => open?.found.id === f.id && set(a[0] ? { found: f, address: a[0] } : undefined)));
+    f.wallet.on?.("chainChanged", (() => open?.found.id === f.id && set(open)));
+  }
+  remember(f.id);
+  set({ found: f, address });
+}
+
+const amount = (hex: unknown) => {
+  const n = Number(BigInt(typeof hex === "string" && hex.length > 2 ? hex : "0x0")) / 1e18;
+  return n === 0 ? "0" : n < 0.0001 ? "under 0.0001" : n.toLocaleString("en", { maximumFractionDigits: n < 1 ? 4 : 2 });
+};
+/** Reads the balances through the wallet itself. */
+async function balances(o: Open, list: HTMLElement) {
+  const ask = o.found.wallet.request.bind(o.found.wallet);
+  if ((await ask({ method: "eth_chainId" })) !== CHAIN) {
+    const go = button("Switch to Robinhood Chain", "quiet", () => void useOurChain(o.found.wallet).then(() => open === o && draw(), (e: unknown) => toast(walletError(e))));
+    return void list.replaceChildren(el("p", { text: "Your wallet is on another network." }), go);
+  }
+  const row = (name: string, value: string) => el("p", {}, [el("span", { text: name }), el("b", { text: value })]);
+  const eth = await ask({ method: "eth_getBalance", params: [o.address, "latest"] });
+  const ors = token && (await ask({ method: "eth_call", params: [{ to: token, data: `0x70a08231${o.address.slice(2).toLowerCase().padStart(64, "0")}` }, "latest"] }));
+  list.replaceChildren(row("ETH", amount(eth)), ...(token ? [row("$ORS", amount(ors))] : []));
+}
+
+function draw() {
+  const body = $("wallet-body"), title = $("wallet-title");
+  if (open) {
+    const o = open, list = el("div", { className: "balances" }, [el("p", { className: "fine", text: "Reading your balance" })]);
+    title.textContent = "Your wallet";
+    body.replaceChildren(
+      el("p", { className: "who" }, [el("b", { text: o.found.name }), el("code", { text: o.address })]), list,
+      el("div", { className: "actions" }, [
+        button("Copy address", "quiet", () => void navigator.clipboard.writeText(o.address).then(() => toast("Address copied."), () => toast("Your browser did not allow copying."))),
+        button("Disconnect", "text", () => {
+          remember(undefined);
+          set(undefined);
+          $<HTMLDialogElement>("wallet-box").close();
+          // Newer wallets also forget the permission. Older ones do not know this request.
+          void o.found.wallet.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+        }),
+      ]),
+    );
+    void balances(o, list).catch(() => list.replaceChildren(el("p", { className: "fine", text: "Your balance did not load. Your wallet still works." })));
+    return;
+  }
+  title.textContent = "Connect wallet";
+  const list = all();
+  const rows = list.map((f) => {
+    const b = button("", "wallet-row", async () => {
+      b.disabled = true;
+      try {
+        await connect(f);
+        const w = waiting;
+        waiting = undefined;
+        if (w || open) $<HTMLDialogElement>("wallet-box").close();
+        w?.done(open!);
+      } catch (e) {
+        toast(walletError(e));
+      }
+      b.disabled = false;
+    });
+    const icon = el("img");
+    icon.alt = "";
+    // A wallet names its own picture. Only one that is already here is shown, so nothing is loaded from elsewhere.
+    if (/^data:image\//.test(f.icon)) icon.src = f.icon;
+    b.append(...(icon.src ? [icon] : []), el("b", { text: f.name }));
+    return b;
+  });
+  const link = el("a", { text: "Open in MetaMask", className: "main" });
+  link.href = "https://metamask.app.link/dapp/app.orsako.com";
+  const phone = matchMedia("(pointer: coarse)").matches;
+  body.replaceChildren(
+    ...(list.length ? rows : [
+      el("p", { text: phone ? `${MISSING} On a phone, open app.orsako.com in the browser inside your wallet app.` : `${MISSING} Install one, such as MetaMask or Rabby, and load this page again.` }),
+      ...(phone ? [link] : []),
+    ]),
+    el("p", { className: "fine", text: "You need a wallet only to rent a GPU or to use $ORS. We see your address, and we never ask for your seed phrase or for permission to spend your tokens." }),
+  );
+}
+
+export function setUpWallet(address: string | undefined) {
+  token = address;
+  const box = $<HTMLDialogElement>("wallet-box");
+  for (const b of document.querySelectorAll("[data-wallet]")) b.addEventListener("click", () => {
+    draw();
+    box.showModal();
+  });
+  $("wallet-close").addEventListener("click", () => box.close());
+  box.addEventListener("click", (e) => e.target === box && box.close());
+  box.addEventListener("close", () => {
+    waiting?.stop({ code: 4001 });
+    waiting = undefined;
+  });
+  addEventListener("eip6963:announceProvider", ((e: CustomEvent<{ info: { rdns: string; name: string; icon: string }; provider: Wallet }>) => {
+    const { info, provider } = e.detail;
+    if (found.has(info.rdns)) return;
+    const f = { id: info.rdns, name: info.name.slice(0, 40), icon: info.icon, wallet: provider };
+    found.set(f.id, f);
+    // Asks nothing: a wallet that is not connected any more answers with an empty list.
+    if (!open && remembered() === f.id) void connect(f, true).catch(() => {});
+    if (box.open && !open) draw();
+  }) as EventListener);
+  dispatchEvent(new Event("eip6963:requestProvider"));
+  if (!found.size && remembered() === "browser" && all()[0]) void connect(all()[0]!, true).catch(() => {});
+}
+
+/** The connected wallet. When there is none, the visitor chooses one first. */
+export async function openWallet(): Promise<{ wallet: Wallet; from: string }> {
+  const o = open ?? (await new Promise<Open>((done, stop) => {
+    waiting = { done, stop };
+    draw();
+    $<HTMLDialogElement>("wallet-box").showModal();
+  }));
+  return { wallet: o.found.wallet, from: o.address };
+}
+
+export async function useOurChain(wallet: Wallet): Promise<void> {
+  if ((await wallet.request({ method: "eth_chainId" })) === CHAIN) return;
+  try {
+    await wallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN }] });
+  } catch (e) {
+    if ((e as { code?: number }).code === 4001) throw e;
+    await wallet.request({ method: "wallet_addEthereumChain", params: [{ chainId: CHAIN, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.mainnet.chain.robinhood.com"], blockExplorerUrls: ["https://robinhoodchain.blockscout.com"] }] });
+  }
+  if ((await wallet.request({ method: "eth_chainId" })) !== CHAIN) throw new Error("Your wallet is not on Robinhood Chain. Switch to it and try again.");
+}

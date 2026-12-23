@@ -1,0 +1,50 @@
+{
+  "name": "orsako",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "status": "node src/cli.ts status",
+    "web:build": "node scripts/build-web.ts",
+    "web:serve": "node scripts/serve-web.ts",
+    "pons:check": "node src/cli.ts pons-check",
+    "pons:prepare": "node src/cli.ts pons-prepare",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "contracts:build": "forge build",
+    "board:wallet": "node --env-file-if-exists=.env scripts/board.ts wallet",
+    "board:deploy": "node --env-file-if-exists=.env scripts/board.ts deploy",
+    "board:authorize": "node --env-file-if-exists=.env scripts/board.ts authorize",
+    "board:publish": "node --env-file-if-exists=.env scripts/board.ts publish",
+    "token": "node scripts/token.ts",
+    "agent:notes": "node --env-file-if-exists=.env scripts/agent.ts",
+    "chat": "node --env-file-if-exists=.env scripts/chat.ts",
+    "mcp": "node scripts/mcp.ts",
+    "companies": "node scripts/companies.ts",
+    "agent:mcp": "node --env-file-if-exists=.env src/agent/mcp.ts",
+    "pretest": "forge build --quiet"
+  },
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "viem": "^2.58.14",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@semaphore-protocol/group": "^4.14.5",
+    "@semaphore-protocol/identity": "^4.14.5",
+    "@semaphore-protocol/proof": "^4.14.5",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "overrides": {
+    "ws": "^8.23.4",
+    "underscore": "^1.13.9",
+    "snarkjs": "^0.7.5",
+    "circomkit": "^0.4.0"
+  }
+}

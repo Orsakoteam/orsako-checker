@@ -1,0 +1,55 @@
+<!-- title: Public reasons: Orsako -->
+<!-- description: Our own list of reasons, checked every day by fixed rules, explained by an AI agent and written to Robinhood Chain. -->
+<!-- closing: See why each one holds or fails -->
+<!-- open: /app#public See the public reasons -->
+<!-- next: /build Build with it -->
+<section class="hero tint" aria-labelledby="title">
+  <div class="inner">
+    <div class="pitch">
+      <h1 id="title">Our own reasons, hung out for everyone</h1>
+      <div>
+        <p class="big">We keep a public list of common reasons for holding well-known tokens and stocks. Every day each one is checked again, and the ones that fail stay on the list.</p>
+        <p id="tag-count"><b></b></p>
+      </div>
+    </div>
+    <ul class="washing" data-scene="tags" aria-label="Public reasons and their status today"></ul>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="day-title">
+  <div class="inner">
+    <div class="lead"><h2 id="day-title">What happens every day</h2><p>It runs by itself on our server, once a day.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>Collect the new numbers</h3><p>From DefiLlama for crypto, from company filings at the SEC, and from Akash for GPUs.</p></li>
+      <li><h3>Judge every reason</h3><p>Fixed rules decide the status. AI has no say in it.</p></li>
+      <li><h3>Write the numbers on chain</h3><p>New numbers go to a board on Robinhood Chain, so bots and contracts can read them and judge for themselves.</p></li>
+      <li><h3>Our AI agent writes a note</h3><p>When a status changes, it explains in a few sentences what happened and links the source.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sheets" aria-labelledby="notes-title">
+  <div class="inner"><h2 id="notes-title">The latest notes from our AI agent</h2></div>
+  <ol class="stack" data-scene="notes"></ol>
+</section>
+
+<section class="ink" aria-labelledby="board-title">
+  <div class="inner">
+    <div class="lead"><h2 id="board-title">Anyone can read the board</h2><p>The board is ReasonBoard, our data contract on Robinhood Chain, chain ID 4663. It stores the numbers behind our public reasons. It is not the <a href="/token">$ORS token</a>: it holds no money, and there is nothing to buy or sell here. Only our publisher can write numbers to it, and reading is free. Its source code is verified on the block explorer. It has not been audited.</p></div>
+    <div class="copy"><code>0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7</code></div>
+    <p class="go"><a class="next" href="https://robinhoodchain.blockscout.com/address/0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7?tab=contract" target="_blank" rel="noopener noreferrer">Read its source code</a></p>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="list-faq">
+  <div class="inner">
+    <h2 id="list-faq">How to use the list</h2>
+    <div class="faq">
+      <details><summary>Are these tips to buy?</summary><p>No. They are common reasons people give, checked in public. They show how the check works and how long reasons last.</p></details>
+      <details><summary>Why do failed reasons stay on the list?</summary><p>A list that hides its misses proves nothing. You can see which ones broke, and when.</p></details>
+      <details><summary>Can the numbers on the board be changed later?</summary><p>No. Once written they stay, also for us. We can only stop a source, and then its answer becomes unknown.</p></details>
+      <details><summary>Do I have to trust you?</summary><p>For the numbers, yes: one wallet of ours writes them. Every number links to its source, so you can compare it. The rule that judges them is in the contract, where anyone can read it.</p></details>
+      <details><summary>How do I read it from my own contract?</summary><p>Call <code>check</code> with your own limit. <a href="/docs#board">The docs explain every field</a></p></details>
+    </div>
+  </div>
+</section>

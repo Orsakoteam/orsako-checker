@@ -1,0 +1,93 @@
+<!-- title: GPU rent: Orsako -->
+<!-- description: How many GPUs are rented, and what one costs an hour. A weekly number for reasons about Nvidia, AI clouds and GPU tokens, and a check for agents before they rent. -->
+<!-- closing: Does your reason depend on GPUs? -->
+<!-- open: /app#asset=gpu:all Check GPU demand -->
+<!-- next: /agents Connect your agent -->
+<section class="stage gpus" data-scene="racks" data-status="ALIVE" aria-labelledby="title">
+  <div class="wash" aria-hidden="true"></div>
+  <div class="inner">
+    <div class="pitch">
+      <h1 id="title">Are people still renting GPUs?</h1>
+      <div>
+        <p>AI runs on rented GPUs. How many are taken, and what one costs, says something about Nvidia, about AI clouds and about tokens that live off GPUs. Orsako now checks that too.</p>
+        <p class="go"><a class="next" href="/app#rent-gpu">Rent a GPU</a><a class="next" href="/app#asset=gpu:all">Check it in the app</a><a class="next" href="#rent">Compare today's rent</a></p>
+      </div>
+    </div>
+    <div class="room">
+      <div class="lights" aria-hidden="true"></div>
+      <div class="reading">
+        <p class="word">GPUs</p>
+        <p class="what">rented on Akash, an open network where anyone can rent out a GPU</p>
+        <p class="why"></p>
+      </div>
+    </div>
+    <div class="weeks"><label for="week">Week</label><input id="week" type="range" min="0" max="0" value="0"><button type="button" class="next" id="replay">Play it again</button></div>
+  </div>
+</section>
+
+<section class="ties" data-scene="ties" aria-labelledby="ties-title">
+  <div class="inner">
+    <div class="lead"><h2 id="ties-title">One number, three things people hold</h2><p>These are our own public reasons. The number behind them is read every day, judged by the same fixed rules as company filings and crypto revenue, and written to Robinhood Chain.</p></div>
+    <div class="beam" aria-hidden="true"></div>
+    <ul class="tied"></ul>
+  </div>
+</section>
+
+<section class="tint rent" id="rent" data-scene="rent" aria-labelledby="rent-title">
+  <div class="inner">
+    <div class="lead"><h2 id="rent-title">Pay no more than you said</h2><p>Pick a GPU and set the most you would pay for an hour. We compare it with today's prices on Akash. Your limit stays in this browser.</p></div>
+    <div class="chips" role="group" aria-label="Choose a GPU"></div>
+    <div class="prices">
+      <div class="scale" aria-hidden="true"><i class="allowed"></i><i class="cap"><b></b></i></div>
+      <label class="hidden" for="most">The most you would pay for one GPU for one hour, in dollars</label>
+      <input id="most" type="range" min="0" max="10" step="0.05" value="2.5">
+    </div>
+    <p class="answer" role="status"></p>
+    <ul class="offers"></ul>
+    <p class="fine">This is what a typical card is asked for on Akash. We earn nothing when you rent there. We also rent out machines at our own price. <a href="/app#rent-gpu">The app shows both prices</a>.</p>
+  </div>
+</section>
+
+<section class="ink" aria-labelledby="agent-title">
+  <div class="inner split">
+    <div>
+      <h2 id="agent-title">Your agent asks before it rents</h2>
+      <p class="big">An agent that trains a model or runs a job can spend money on GPUs for hours. Give it a limit. It asks us, and rents only when a free card costs no more than that.</p>
+      <p class="go"><a class="main" href="/app#connect">Connect an agent</a></p>
+    </div>
+    <div class="demos">
+      <figure class="demo" data-scene="renting" aria-label="Example: an agent checks the rent first">
+        <p class="from you">Rent one RTX 4090 for my job. Pay at most $1.50 an hour.</p>
+        <p class="from tool"><b>check_gpu_rent</b> <span></span></p>
+        <p class="from ai"></p>
+        <figcaption>An example conversation, using today's prices.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="limits-title">
+  <div class="inner">
+    <h2 id="limits-title">What this number can tell you</h2>
+    <div class="two">
+      <div><h3>How many are rented</h3><p>Akash records every rental on its own chain, and publishes a count per day. We take the average of each week and compare it with the 13 weeks before.</p></div>
+      <div><h3>What one costs</h3><p>We keep the asking price once a day, for the NVIDIA H100, A100 and RTX PRO 6000. A reason about price needs eight weeks of readings before we compare growth.</p></div>
+      <div><h3>It is one network</h3><p>Akash has a few hundred GPUs. The big clouds have far more, and do not publish this. Treat it as an early sign, next to the spending in company filings.</p></div>
+      <div><h3>It moves fast</h3><p>Filings come every quarter. This comes every week, so a reason can weaken on Monday and die a week later. Two misses in a row end it, as everywhere here.</p></div>
+    </div>
+    <p class="fine">Source: the public data of <a href="https://console-api.akash.network/v1/graph-data/activeGPU" target="_blank" rel="noopener noreferrer">Akash</a>. Akash does not run or endorse Orsako.</p>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="machine-title">
+  <div class="inner">
+    <div class="lead"><h2 id="machine-title">Rent a whole machine from us</h2><p>For training or running a model, by the hour. No account and no email.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>Choose a card and the hours</h3><p>From 1 to 24 hours. The app shows our price next to today's price on Akash, also when Akash is cheaper.</p></li>
+      <li><h3>Pay on Robinhood Chain</h3><p>In ETH from your own wallet. The price holds for 20 minutes.</p></li>
+      <li><h3>Wait one to ten minutes</h3><p>Your hours start only when the machine is ready. If it is not ready in 20 minutes, we owe you the whole amount and pay it back by hand.</p></li>
+      <li><h3>Log in</h3><p>You get an address and a password for SSH, or you use your own key. PyTorch is installed. When the time is over, the machine and your files on it are deleted.</p></li>
+    </ol>
+    <p class="go"><a class="main" href="/app#rent-gpu">See cards and prices</a><a class="next" href="/docs#rent">All the rules</a></p>
+  </div>
+</section>

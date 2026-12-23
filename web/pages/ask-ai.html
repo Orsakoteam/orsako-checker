@@ -1,0 +1,74 @@
+<!-- title: Ask AI: Orsako -->
+<!-- description: Say in your own words why you hold something, choose which AI answers, and get a fixed check next to the AI's view. -->
+<!-- closing: Tell an AI why you hold it -->
+<!-- open: /app#ask-ai Ask AI -->
+<!-- next: /agents Connect your agent -->
+<section class="hero tint" aria-labelledby="title">
+  <div class="inner split">
+    <div>
+      <h1 id="title">Say why you hold it. Pick who answers.</h1>
+      <p class="big">You do not need to know which number to look at. Write your reason like you would tell a friend, in any language, and the AI finds the numbers it depends on.</p>
+      <p class="go"><a class="main" href="/app#ask-ai">Ask AI</a></p>
+    </div>
+    <figure class="demo" data-scene="demo" data-asset="AAVE" aria-label="Example of a question and its answer">
+      <p class="from you">I hold AAVE because people keep borrowing there, so it should keep earning</p>
+      <p class="from tool"><b>Fixed check: revenue stays above $5M a month</b> <span></span></p>
+      <p class="from ai" data-fixed>The numbers support your reason today. Watch how much of it is passed on to people who hold the token, because your sentence does not cover that.</p>
+      <figcaption>An example. The check uses our newest number, and the AI's text was written by us.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="pin folding" data-scene="unfold" aria-labelledby="fold-title">
+  <div class="hold"><div class="inner">
+    <h2 id="fold-title">One answer, three parts</h2>
+    <div class="paper">
+      <div class="fold" data-status="ALIVE"><h3>The fixed check</h3><p>Our own rule gives the status. No AI can change it, and the same numbers always give the same answer.</p></div>
+      <div class="fold" data-status="WEAKENED"><h3>The AI's formula</h3><p>The AI may write a formula for your question. Our code does the calculation, so the AI does not make up the result.</p></div>
+      <div class="fold" data-status="UNKNOWN"><h3>The AI's view</h3><p>What the AI thinks, marked as its view. Numbers in it that are not ours are pointed out, so you can check them.</p></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="ink wide-names" data-scene="rows" aria-labelledby="ai-title">
+  <div class="inner"><h2 id="ai-title">The AIs you can choose</h2></div>
+  <ul class="names">{{ainames}}</ul>
+  <ul class="names thin">{{makernames}}</ul>
+  <div class="inner">
+    <ul class="ai-list">{{aitable}}</ul>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="own-title">
+  <div class="inner">
+    <h2 id="own-title">Prefer no AI company at all?</h2>
+    <p class="giant-text" data-scene="light">Choose Private AI. We run an open model, Qwen 3.8, on a GPU that we rent, so your question goes to no AI company.</p>
+    <div class="two">
+      <div><h3>It sleeps when nobody asks</h3><p>We pay for the GPU by the second, so it stops ten minutes after the last question. The first question wakes it, which usually takes three to four minutes and at times up to 12. Your question waits in your browser until then.</p></div>
+      <div><h3>It has a daily limit</h3><p>When the GPU time for the day is used, Private AI is back at 00:00 UTC. The other AIs keep working.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="limits-title">
+  <div class="inner">
+    <h2 id="limits-title">Good to know</h2>
+    <div class="two">
+      <div><h3>AI can be wrong</h3><p>That is why the fixed check stands next to it. Neither of them is investment advice.</p></div>
+      <div><h3>What happens to your text</h3><p>It goes through our server and OpenRouter to the AI you choose. We do not save it, and we only use AI providers that promise not to keep it. Private AI goes to a machine we rent in a data center instead. Leave out personal details.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="try-title">
+  <div class="inner">
+    <h2 id="try-title">What you can ask</h2>
+    <div class="pairs">
+      <div><h3>Is my reason still true?</h3><p>“I hold UNI because the fees are coming back.”</p></div>
+      <div><h3>Which number should I watch?</h3><p>“I like ENA for its income. What would prove me wrong?”</p></div>
+      <div><h3>How do two things compare?</h3><p>“Did Aave or Uniswap earn more in the last three months?”</p></div>
+      <div><h3>Is this a good price for a GPU?</h3><p>“I want an H100 for at most $2.50 an hour. Is one free?”</p></div>
+    </div>
+    <p class="fine">Free for up to 20 messages a day. The chat cannot buy or sell. <a href="/docs#ask">Read more in the docs</a></p>
+  </div>
+</section>

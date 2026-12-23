@@ -1,0 +1,264 @@
+<!-- title: Docs: how to use Orsako -->
+<!-- description: Everything Orsako does, step by step: checking a reason, asking AI, connecting an agent, scripts, contracts, GPU machines, wallets and $ORS. -->
+<!-- closing: Ready to try it? -->
+<!-- open: /app Open the app -->
+<!-- next: /how-it-works How it works -->
+<div class="docs">
+<div role="navigation" class="toc" aria-label="In these docs">
+  <details open><summary>In these docs</summary>
+  <p>Start</p>
+  <a href="#what">What Orsako is</a><a href="#first">Your first check</a><a href="#answers">The four answers</a><a href="#write">Writing a good reason</a><a href="#numbers">The numbers we use</a>
+  <p>In the app</p>
+  <a href="#keep">Keep a reason</a><a href="#ask">Ask AI</a><a href="#rent">Rent a GPU</a><a href="#wallet">Connect a wallet</a><a href="#ors">The $ORS token</a>
+  <p>For agents and bots</p>
+  <a href="#agent">Connect your AI agent</a><a href="#tools">The five tools</a><a href="#script">Use a script</a><a href="#board">Read the board</a>
+  <p>Good to know</p>
+  <a href="#privacy">Privacy</a><a href="#limits">Limits</a><a href="#trouble">When something goes wrong</a><a href="#words">Words we use</a>
+  </details>
+</div>
+<article>
+<h1 id="title">How to use Orsako</h1>
+
+<section id="what"><h2>What Orsako is</h2>
+<p class="big">Orsako checks if the reason you hold a token or a stock is still true.</p>
+<p>Most people buy for a reason: “this project keeps earning more”, “this company keeps growing”. Then they watch the price and forget the reason. Orsako keeps the reason, looks up the real number behind it, and tells you if it still holds.</p>
+<p>You can do that yourself in the app. Your AI agent can do it too, before it buys something for you. A bot or a smart contract can do the same.</p>
+<table><thead><tr><th>You want to</th><th>Use</th><th>You need</th></tr></thead><tbody>
+<tr><td>Check a reason yourself</td><td><a href="#first">The app</a></td><td>A browser</td></tr>
+<tr><td>Ask in your own words</td><td><a href="#ask">Ask AI</a></td><td>A browser</td></tr>
+<tr><td>Let your AI check before it buys</td><td><a href="#agent">Your own AI app</a></td><td>An app that accepts MCP servers, such as {{applist}}</td></tr>
+<tr><td>Stop a bot on a broken reason</td><td><a href="#script">A script</a></td><td>Node or Python</td></tr>
+<tr><td>Guard a contract on Robinhood Chain</td><td><a href="#board">The board</a></td><td>Solidity</td></tr>
+<tr><td>Rent a machine with a GPU</td><td><a href="#rent">Rent a GPU</a></td><td>A wallet with ETH on Robinhood Chain</td></tr>
+</tbody></table>
+<p>Checking is free and needs no account and no wallet. Orsako gives data, not investment advice, and it never buys or sells for you.</p>
+</section>
+
+<section id="first"><h2>Your first check</h2>
+<p>This takes about a minute.</p>
+<ol>
+<li>Open <a href="/app">the app</a> and press <b>What do you hold or want to buy?</b> Type a name or ticker, such as AAVE or NVDA. You can also press <b>Check</b> next to an asset in the table.</li>
+<li>Read the sentence at the top: “I hold AAVE because its revenue is more than $5M a month.” Each underlined part can be changed: the asset, the number and the condition.</li>
+<li>Set your limit. Type it in the sentence, or drag the line on the rope up and down. The answer changes while you drag.</li>
+<li>Read the answer. It gives the status, the newest number and how far that is from your limit.</li>
+<li>Open the source. Every period links to the page or filing the number came from, so you can compare it yourself.</li>
+<li>Press <b>Keep this reason</b> to check it again later.</li>
+</ol>
+<div class="example" data-status="{{aavestatus}}"><p class="small-title">A real example, from the newest build of this site</p><p><b>{{aavesay}}</b></p><p>{{aaveword}}. {{aavewhy}}</p><p><a href="https://defillama.com/protocol/aave" target="_blank" rel="noopener noreferrer">See the source at DefiLlama</a></p></div>
+<p><b>Judged from</b> lets you act as if you wrote the reason six months, a year or two years ago. It shows what would have become of it.</p>
+</section>
+
+<section id="answers"><h2>The four answers</h2>
+<table><thead><tr><th>Answer</th><th>What it means</th><th>What to do before buying</th></tr></thead><tbody>
+<tr><td><b class="tag" data-status="ALIVE">Alive</b></td><td>The newest number meets your condition.</td><td>The reason holds. Whether to buy is still your choice.</td></tr>
+<tr><td><b class="tag" data-status="WEAKENED">Weakened</b></td><td>The newest number missed your condition once.</td><td>Stop and look again. It can be bad luck, or the start of something.</td></tr>
+<tr><td><b class="tag" data-status="DEAD">Dead</b></td><td>It missed twice in a row. This stays, even when the number recovers.</td><td>Stop. If you have a new reason, write it down as a new one.</td></tr>
+<tr><td><b class="tag" data-status="UNKNOWN">Unknown</b></td><td>The number is missing or too old.</td><td>Stop. Nothing is confirmed.</td></tr>
+</tbody></table>
+<p>Fixed rules give the status, not an AI. The same numbers always give the same answer. A reason ends after one year; if you still believe it, write it again.</p>
+<p><b>Dead does not mean “sell”.</b> It means that this one sentence stopped being true. What you do with that is your decision.</p>
+</section>
+
+<section id="write"><h2>Writing a good reason</h2>
+<p>A reason that can be checked has three parts: what you hold, the number it depends on, and the point where you would change your mind.</p>
+<table><thead><tr><th>Hard to check</th><th>Easy to check</th></tr></thead><tbody>
+<tr><td>I trust the team behind UNI.</td><td>I hold UNI because its fees grow by more than 10%.</td></tr>
+<tr><td>NVDA is the future.</td><td>I hold NVDA because its revenue grows by more than 25% on a year earlier.</td></tr>
+<tr><td>Everyone uses Aave.</td><td>I hold AAVE because Aave earns more than $5M a month.</td></tr>
+<tr><td>AI needs GPUs.</td><td>I hold RENDER because more GPUs are rented than in the 13 weeks before.</td></tr>
+</tbody></table>
+<p>Choose a limit that would really change your mind. A limit just under today's number breaks on the first bad month. A limit far below it never tells you anything.</p>
+</section>
+
+<section id="numbers"><h2>The numbers we use</h2>
+<table><thead><tr><th></th><th>Crypto</th><th>Companies</th><th>GPUs</th></tr></thead><tbody>
+<tr><th>How many</th><td>{{crypto}} projects</td><td>{{stocks}} companies</td><td>All GPUs on Akash together, or one kind</td></tr>
+<tr><th>What</th><td>Revenue, fees paid by users, revenue paid to token holders</td><td>Revenue, net income, operating income, gross profit, cash flow, spending on infrastructure and research, buybacks</td><td>How many are rented, and what one costs an hour</td></tr>
+<tr><th>Source</th><td>DefiLlama</td><td>Filings at the SEC. Four Taiwanese companies, such as TSMC: the Taiwan Stock Exchange</td><td>Akash</td></tr>
+<tr><th>Period</th><td>A whole month</td><td>A quarter. Most foreign companies: a year</td><td>A week</td></tr>
+<tr><th>Growth compares with</th><td>The average of the three months before</td><td>The same period a year earlier</td><td>The 13 weeks before</td></tr>
+<tr><th>Too old after</th><td>45 days</td><td>200 days for a quarter</td><td>21 days</td></tr>
+</tbody></table>
+<p>The table in the app is renewed once a day. DefiLlama can change past months, so a crypto answer can change later. Funds have no such numbers, and not every company publishes every number. Then we say so.</p>
+</section>
+
+<section id="keep"><h2>Keep a reason</h2>
+<p>A reason you keep is saved in your browser, not with us. When you open the app again, <b>Your reasons</b> shows which ones changed since your last visit.</p>
+<h3>Get a message when a number changes</h3>
+<ol><li>Keep at least one reason.</li><li>Open <b>Your reasons</b> and turn on the switch. Your browser asks for permission.</li><li>You get at most one message a day, and only when a new number has come in.</li></ol>
+<p>On an iPhone, first add the app to your Home Screen with Share, then <b>Add to Home Screen</b>. To move to another device, write the reasons again there. Clearing your browser data deletes them.</p>
+</section>
+
+<section id="ask"><h2>Ask AI</h2>
+<p>Use this when you do not know which number to look at. Open <a href="/app#ask-ai">Ask AI</a>, choose who answers, and write your reason like you would tell a friend, in any language.</p>
+<p>Try: “I hold UNI because the fees are coming back”, or “Is it still worth holding ENA for its income?”</p>
+<p>The answer has up to three parts:</p>
+<ul><li><b>The fixed check.</b> Our own rule and number. No AI can change it.</li><li><b>The AI's formula.</b> When your question needs one, the AI writes it and our code calculates it.</li><li><b>The AI's view.</b> Its opinion, which can be wrong. Amounts in it that are not ours are pointed out.</li></ul>
+<table><thead><tr><th>AI</th><th>Where your text goes</th></tr></thead><tbody>
+<tr><td>{{ailist}}</td><td>Through our server and OpenRouter to that company. We use only providers that promise not to keep it.</td></tr>
+<tr><td>Private AI</td><td>To an open model on a GPU we rent, so to no AI company. The first question wakes it, which usually takes three to four minutes and at times up to 12.</td></tr>
+</tbody></table>
+<p>Everyone gets 20 messages a day for free. The chat cannot buy or sell.</p>
+</section>
+
+<section id="rent"><h2>Rent a GPU</h2>
+<p>You can rent a whole machine with one GPU by the hour, for example to train or run a model. No account and no email.</p>
+<ol>
+<li>Open <a href="/app#rent-gpu">Rent a GPU</a>. Choose a card and 1 to 24 hours. The app shows our price next to today's price on Akash, also when Akash is cheaper.</li>
+<li>Press <b>Continue to payment</b>. The price holds for 20 minutes.</li>
+<li>Press <b>Pay with your wallet</b>, or send the exact amount from any wallet on Robinhood Chain and paste the transaction hash. The last digits tell us which order it is, so do not round the amount.</li>
+<li>Wait for the machine, usually one to ten minutes. Your hours start only when it is ready.</li>
+<li>Log in with the address and password on the page, or with your own SSH key. PyTorch is installed.</li>
+</ol>
+<div class="copy"><pre>ssh root@THE-ADDRESS -p THE-PORT</pre></div>
+<ul>
+<li><b>It does not start within 20 minutes:</b> we owe you the whole amount. We pay back by hand, so it can take a day.</li>
+<li><b>It stops too early through no fault of yours:</b> we owe you the hours that are left.</li>
+<li><b>You stop it yourself:</b> the rest of the time is not paid back.</li>
+<li><b>When the time is over</b> the machine and everything on it is deleted. Copy your files in time.</li>
+<li>The order is kept in this browser. Do not clear your browser data while you rent.</li>
+<li>The machines stand in data centers of another company. Do not put secrets on them. No mining, attacks or spam.</li>
+</ul>
+</section>
+
+<section id="wallet"><h2>Connect a wallet</h2>
+<p>You need a wallet only to pay for a GPU, or to use $ORS after its launch. Press <b>Connect wallet</b> in the app and choose one. On a phone, open app.orsako.com in the browser inside your wallet app.</p>
+<p>If your wallet does not know Robinhood Chain yet, the app offers to add it. These are its details:</p>
+<table><tbody><tr><th>Network</th><td>Robinhood Chain</td></tr><tr><th>Chain ID</th><td>4663</td></tr><tr><th>RPC</th><td>https://rpc.mainnet.chain.robinhood.com</td></tr><tr><th>Coin</th><td>ETH</td></tr><tr><th>Explorer</th><td>https://robinhoodchain.blockscout.com</td></tr></tbody></table>
+<h3>What we ask your wallet for</h3>
+<ul><li>Your address.</li><li>One plain payment, when you rent a GPU. Check the address and amount in your wallet.</li><li>A signed text that starts with “app.orsako.com wants you to sign in”, when you show that you hold $ORS. It is free and moves nothing.</li></ul>
+<p><b>We never ask for your seed phrase, and never for an approval to spend your tokens.</b> If a page that looks like ours does, close it.</p>
+</section>
+
+<section id="ors"><h2>The $ORS token</h2>
+<p>{{tokendocs}}</p>
+<table><thead><tr><th>Use</th><th>What you get</th><th>State</th></tr></thead><tbody>
+<tr><td>Hold {{tokenleast}} $ORS</td><td>{{tokenmessages}} chat messages a day, plus {{holderais}}. You keep your tokens.</td><td>{{tokenstate}}</td></tr>
+<tr><td>Pay for a GPU in $ORS</td><td>{{tokenoff}}% less than in ETH. The price stays in dollars.</td><td>Opens when $ORS trades with enough depth</td></tr>
+<tr><td>Put an asset on the public board</td><td>Its numbers on chain, for anyone to read. The status cannot be bought.</td><td>A plan, not built yet</td></tr>
+</tbody></table>
+<p>Checking a reason stays free, with or without $ORS. The token gives no share in Orsako and no income. Read more on <a href="/token">the token page</a>.</p>
+</section>
+
+<section id="agent"><h2>Connect your AI agent</h2>
+<p>Your AI can ask us before it buys. It sends us the reason, and we answer with a status, the number and a link. We never see the order, your account or your money.</p>
+<h3>1. Add our address to your AI</h3>
+<div class="copy"><code>https://orsako.com/mcp</code></div>
+<table><thead><tr><th>App</th><th>Where to add it</th></tr></thead><tbody>
+<tr><td>Grok</td><td>Start a chat, choose <b>+</b>, then <b>Add connector</b>, then <b>Custom</b></td></tr>
+<tr><td>ChatGPT</td><td><b>Settings</b>, <b>Security &amp; login</b>, turn on <b>Developer Mode</b>. Then <b>Plugins</b>, <b>+</b>, and <b>No authentication</b></td></tr>
+<tr><td>Claude</td><td><b>Settings</b>, <b>Connectors</b>, <b>Add custom connector</b></td></tr>
+<tr><td>Claude Code</td><td><code>claude mcp add --transport http orsako https://orsako.com/mcp</code></td></tr>
+<tr><td>Codex CLI</td><td><code>codex mcp add orsako --url https://orsako.com/mcp</code></td></tr>
+</tbody></table>
+<p>It needs no login and no key. Apps rename their menus, and some plans do not allow custom servers.</p>
+<h3>2. Try one question</h3>
+<div class="copy"><code>Use Orsako to check whether Aave still earns more than $5M a month.</code></div>
+<p>You should get a status, a number and a link. If your AI answers without them, it did not ask us.</p>
+<h3>3. Paste the rules</h3>
+<p>Put this text in your AI's custom instructions, or at the start of a chat. Without it, your AI may forget to check.</p>
+<div class="copy"><pre>{{instructions}}</pre></div>
+<h3>4. Connect your broker, only if you want your AI to place orders</h3>
+<p>For Robinhood, follow <a href="https://robinhood.com/us/en/support/articles/onboarding-an-external-agent/" target="_blank" rel="noopener noreferrer">its own steps</a>. Robinhood does not run or endorse Orsako.</p>
+<h3>5. Ask for something</h3>
+<div class="copy"><code>Buy $50 of AAVE because Aave earns more than $5M a month.</code></div>
+<p>If the reason holds, your AI shows you the order and asks for your approval. If not, it stops and tells you why.</p>
+<p><b>Keep order approval switched on.</b> Rules are not a lock: an AI can ignore them or get them wrong, and we cannot stop an order.</p>
+</section>
+
+<section id="tools"><h2>The five tools</h2>
+<p>This is what your agent finds at our address. All five only read. None can buy, sell or pay.</p>
+<table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>find_asset</code></td><td>Finds a company, crypto project or GPU by ticker or name, and says whether it is on Robinhood.</td></tr>
+<tr><td><code>check_reasons</code></td><td>Judges 1 to 20 reasons with the same fixed rules as the app, with a link to each source.</td></tr>
+<tr><td><code>get_numbers</code></td><td>Gives the numbers behind a reason, oldest first.</td></tr>
+<tr><td><code>run_formula</code></td><td>Calculates the agent's own formula exactly.</td></tr>
+<tr><td><code>check_gpu_rent</code></td><td>Says whether a free GPU costs no more than a limit right now, on Akash.</td></tr>
+</tbody></table>
+<p>An answer from <code>check_reasons</code>, shortened:</p>
+<div class="copy"><pre>{
+  "id": "WyJjcnlwdG86YWF2ZSIs…",
+  "holds": true,
+  "status": "ALIVE",
+  "why": "Aave revenue in the month ending 2026-11-30 was $7.31M.
+          The reason needs more than $5.00M.",
+  "latest": { "periodEnd": "2026-11-30", "amount": 7306741, "growthPct": 38.28 },
+  "proof": "https://defillama.com/protocol/aave"
+}</pre></div>
+<p>Keep the <code>id</code>. It holds the reason and the day it started, signed by us. Send only the id next time, so that an old miss is not forgotten. We store nothing.</p>
+</section>
+
+<section id="script"><h2>Use a script</h2>
+<p>For your own bot. There is nothing to install.</p>
+<ol><li>Save <a href="/examples/check.mjs" download>check.mjs</a> or <a href="/examples/check.py" download>check.py</a>, and next to it <a href="/examples/reasons.json" download>reasons.json</a>.</li><li>Put your own reasons in reasons.json.</li><li>Run it before your bot trades.</li></ol>
+<div class="copy"><pre>node check.mjs reasons.json
+python3 check.py reasons.json</pre></div>
+<p>Your bot reads the exit code:</p>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>Every reason holds. Trade only on this one.</td></tr><tr><td>1</td><td>At least one does not hold.</td></tr><tr><td>2</td><td>The check itself failed, so nothing is confirmed.</td></tr></tbody></table>
+<h3>How to write a reason in the file</h3>
+<div class="copy"><pre>{{reasonsfile}}</pre></div>
+<table><thead><tr><th>Field</th><th>What to put there</th></tr></thead><tbody>
+<tr><td><code>asset</code></td><td>The ticker, such as TSLA or UNI. For GPUs: H100, A100, PRO6000, or GPU for all of them.</td></tr>
+<tr><td><code>kind</code></td><td>stock, crypto or gpu</td></tr>
+<tr><td><code>measure</code></td><td>Crypto: revenue, fees, holdersRevenue. Stocks: revenue, netIncome, operatingIncome, grossProfit, operatingCashFlow, infrastructureSpending, research, buybacks. GPUs: gpusRented, rentPrice.</td></tr>
+<tr><td><code>metric</code></td><td>growthPct for growth in percent, or usd for dollars per period. For GPUs usd is dollars an hour, or the number of GPUs.</td></tr>
+<tr><td><code>above</code></td><td>The number must be greater than this.</td></tr>
+<tr><td><code>id</code></td><td>The script adds this after the first check. Remove it when you change the reason.</td></tr>
+</tbody></table>
+<p>You can check 20 reasons at a time and about 1,200 times an hour. Numbers change at most once a day, so once a day is enough.</p>
+</section>
+
+<section id="board"><h2>Read the board on Robinhood Chain</h2>
+<p>ReasonBoard is our data contract. Every day our server writes the newest numbers behind our public reasons to it. Any bot or contract can read them for free and judge its own reason.</p>
+<div class="copy"><code>0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7</code></div>
+<p>It is not the $ORS token, and it holds no money. <a href="https://robinhoodchain.blockscout.com/address/0x216F31d45Aa575Be6ad4eD7B71a947A291Dad1c7?tab=contract" target="_blank" rel="noopener noreferrer">Its source code is verified</a>. It has not been audited.</p>
+<div class="copy"><pre>check(bytes32 id, uint8 metric, int256 above, uint32 sinceDay, uint8 failuresToKill)
+  returns (uint8 status, uint32 endDay, int256 measured)</pre></div>
+<table><thead><tr><th>Field</th><th>What to put there</th></tr></thead><tbody>
+<tr><td><code>id</code></td><td>The number to look at. <code>idOf</code> makes it from a key, such as <code>sec:1045810:Revenues</code> for NVIDIA revenue.</td></tr>
+<tr><td><code>metric</code></td><td>0 for dollars, 1 for growth</td></tr>
+<tr><td><code>above</code></td><td>Your limit. Dollars as a whole number. Growth in millionths, so 25% is 250000.</td></tr>
+<tr><td><code>sinceDay</code></td><td>The day you wrote the reason, in days since 1 January 1970</td></tr>
+<tr><td><code>failuresToKill</code></td><td>Misses in a row that make it dead. We use 2.</td></tr>
+<tr><td><code>status</code></td><td>The answer: 0 unknown, 1 alive, 2 weakened, 3 dead</td></tr>
+</tbody></table>
+<p><a href="/examples/GuardedAction.sol" download>GuardedAction.sol</a> is a complete example that acts only while its reason is alive. Never put the check on a withdrawal, because missing data would lock people in. The board has only our public list, not every asset.</p>
+</section>
+
+<section id="privacy"><h2>Privacy</h2>
+<ul><li><b>In your browser:</b> your reasons, your limits and what you search for.</li><li><b>Reaches our server:</b> which asset's numbers the app needs, what you type in the chat, and the order when you rent. We keep no log of visitors and no chat text.</li><li><b>Public for everyone:</b> payments on Robinhood Chain.</li></ul>
+<p><a href="/privacy">The privacy page</a> has the whole list.</p>
+</section>
+
+<section id="limits"><h2>Limits</h2>
+<ul><li>A reason can be true while the price falls. We check the reason, not the market.</li><li>We depend on DefiLlama, company filings and Akash. If a source is wrong or late, so are we.</li><li>Only reasons with a number can be checked.</li><li>Akash is one network with a few hundred GPUs, not the whole market.</li><li>None of our contracts has been audited.</li></ul>
+</section>
+
+<section id="trouble"><h2>When something goes wrong</h2>
+<table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>
+<tr><td>Unknown</td><td>The source has nothing newer. Try another number for the same asset.</td></tr>
+<tr><td>No asset matches</td><td>Try the full name. Funds have no such numbers.</td></tr>
+<tr><td>Several assets match</td><td>Send <code>kind</code>, or one of the ids in the answer.</td></tr>
+<tr><td>“reports in EUR” or another currency</td><td>Use growth. We do not convert currencies.</td></tr>
+<tr><td>Code 429, or “did not answer”</td><td>Wait and try again. Do not count it as a yes.</td></tr>
+<tr><td>Your reasons are gone</td><td>They live in one browser. Look in the browser and on the device where you kept them.</td></tr>
+<tr><td>You paid, and the order still waits</td><td>Open “Pay from another wallet” in that order and paste the transaction hash.</td></tr>
+<tr><td>This price has expired</td><td>Start a new order. If you had already paid in ETH, paste the transaction hash.</td></tr>
+<tr><td>Your wallet is not found</td><td>Install MetaMask or Rabby and reload. On a phone, use the browser inside your wallet app.</td></tr>
+</tbody></table>
+<p>Still stuck? Write to <a href="https://x.com/orsakoRH" target="_blank" rel="noopener noreferrer">@orsakoRH on X</a>. We never ask for your password, key or seed phrase.</p>
+</section>
+
+<section id="words"><h2>Words we use</h2>
+<dl>
+<dt>Reason</dt><dd>One sentence about why you hold something, with a number that can prove it wrong.</dd>
+<dt>Limit</dt><dd>The point where you would change your mind.</dd>
+<dt>Revenue</dt><dd>What a project or company earns. For crypto: the part of the fees the project itself keeps.</dd>
+<dt>Fees</dt><dd>Everything users pay to use a crypto project.</dd>
+<dt>Agent</dt><dd>An AI that can do things for you, such as placing an order.</dd>
+<dt>MCP</dt><dd>The standard way to give an AI app a new tool. Our address is an MCP server.</dd>
+<dt>Robinhood Chain</dt><dd>The blockchain where our board and $ORS live. Orsako is not made or endorsed by Robinhood.</dd>
+</dl>
+</section>
+</article>
+</div>

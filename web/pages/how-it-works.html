@@ -1,0 +1,70 @@
+<!-- title: How it works: Orsako -->
+<!-- description: How a reason is judged, where the numbers come from, and what the rules cannot see. -->
+<!-- closing: See it work on your own reason -->
+<!-- open: /app Open the app -->
+<!-- next: /roadmap Roadmap -->
+<section class="hero tint" aria-labelledby="title">
+  <div class="inner">
+    <h1 id="title">A reason hangs on a rope of numbers</h1>
+    <p class="big">Each new number is a peg. While the numbers clear your limit, the rope holds. One miss frays it, two in a row snap it.</p>
+  </div>
+</section>
+
+<section class="sheets bands" aria-label="The four states">
+  <ol class="stack" data-scene="stack">
+    <li data-status="ALIVE"><div><svg viewBox="0 0 120 130" aria-hidden="true"><path class="cord" d="M60 0v52"/><g class="swing"><path class="tag" d="M48 46h24l12 14v50H36V60z"/><circle cx="60" cy="59" r="4"/></g></svg><div><h3 class="word" data-status="ALIVE">Alive</h3><p>The latest number meets your condition. Nothing to do.</p></div></div></li>
+    <li data-status="WEAKENED"><div><svg viewBox="0 0 120 130" aria-hidden="true"><path class="cord" d="M60 0v16M60 36v20"/><path class="thread" d="M59 14q-7 12 0 24M61 14l-5-3M61 38l6 4M58 15l-6 2"/><g><path class="tag" d="M48 50h24l12 14v50H36V64z"/><circle cx="60" cy="63" r="4"/></g></svg><div><h3 class="word" data-status="WEAKENED">Weakened</h3><p>It missed once. That can be bad luck or the start of something, so stop and look again.</p></div></div></li>
+    <li data-status="DEAD"><div><svg viewBox="0 0 120 130" aria-hidden="true"><path class="cord" d="M60 0v18"/><path class="thread" d="M60 17l-6 7M60 17l1 9M60 17l6 6"/><g transform="rotate(16 60 100)"><path class="tag" d="M48 64h24l12 14v46H36V78z"/><circle cx="60" cy="77" r="4"/></g></svg><div><h3 class="word" data-status="DEAD">Dead</h3><p>It missed twice in a row. A dead reason stays dead, also when the numbers recover. Write a new one if you have one.</p></div></div></li>
+    <li data-status="UNKNOWN"><div><svg viewBox="0 0 120 130" aria-hidden="true"><path class="cord dash" d="M60 0v52"/><g><path class="tag ghost" d="M48 46h24l12 14v50H36V60z"/><circle cx="60" cy="59" r="4"/></g></svg><div><h3 class="word" data-status="UNKNOWN">Unknown</h3><p>The number is missing or too old. Nothing is confirmed, so do not act on it.</p></div></div></li>
+  </ol>
+</section>
+
+<section class="plain" aria-labelledby="rules-title">
+  <div class="inner">
+    <div class="lead"><h2 id="rules-title">From number to answer</h2><p>No AI takes part in these steps.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>Take the number on the day it became public</h3><p>We use the date of the filing, so a reason is never judged with numbers that nobody could know yet.</p></li>
+      <li><h3>Compare like with like</h3><p>A quarter is compared with the same quarter a year earlier. A month of crypto revenue is compared with the average of the three months before. A week of GPU rentals is compared with the 13 weeks before.</p></li>
+      <li><h3>Hold it against your limit</h3><p>Above the limit is met. Anything else is a miss.</p></li>
+      <li><h3>Check that it is fresh</h3><p>A quarterly number that is more than 200 days old no longer counts, and the status becomes unknown. For monthly crypto numbers that is 45 days, and for weekly GPU numbers 21.</p></li>
+      <li><h3>Let it expire</h3><p>A reason ends after one year. If you still believe it, write it again.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="ink" aria-labelledby="source-title">
+  <div class="inner">
+    <h2 id="source-title">Where the numbers come from</h2>
+    <dl class="counts">
+      <div><dd data-roll>{{crypto}}</dd><dt>crypto projects, month by month from DefiLlama, which can revise past numbers.</dt></div>
+      <div><dd data-roll>{{stocks}}</dd><dt>companies. Most report each quarter to the SEC, and most foreign ones once a year. Four Taiwanese companies, such as TSMC, report monthly revenue to the Taiwan Stock Exchange.</dt></div>
+    </dl>
+    <p data-scene="built"></p>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="limits-title">
+  <div class="inner">
+    <h2 id="limits-title">What it does not tell you</h2>
+    <div class="two">
+      <div><h3>Whether the price will rise</h3><p>A reason can be true while the price falls. We check your reason, not the market.</p></div>
+      <div><h3>Whether to sell</h3><p>A dead reason is a moment to think again. The decision is yours, and none of this is investment advice.</p></div>
+      <div><h3>Reasons without a number</h3><p>“I trust the team” cannot be checked this way. Try to name a number that would prove you wrong.</p></div>
+      <div><h3>Everything on the market</h3><p>Funds have no revenue to check, and some foreign companies do not file where we look.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="walk-title">
+  <div class="inner">
+    <div class="lead"><h2 id="walk-title">One reason, from start to answer</h2><p>This one is on our public list, with today's number.</p></div>
+    <div class="pairs">
+      <div><h3>The reason</h3><p>{{aavesay}}</p></div>
+      <div><h3>The number to find</h3><p>Aave's revenue in the last whole month, from <a href="https://defillama.com/protocol/aave" target="_blank" rel="noopener noreferrer">DefiLlama</a>.</p></div>
+      <div><h3>The limit</h3><p>More than $5M. Exactly $5M would be a miss.</p></div>
+      <div><h3>The answer</h3><p><b>{{aaveword}}.</b> {{aavewhy}}</p></div>
+      <div><h3>What happens next</h3><p>When the next month is published, the rule runs again. One miss makes it weakened, and two in a row make it dead.</p></div>
+    </div>
+    <p class="go"><a class="next" href="/docs">Read the docs</a></p>
+  </div>
+</section>

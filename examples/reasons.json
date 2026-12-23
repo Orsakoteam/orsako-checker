@@ -1,0 +1,5 @@
+[
+  { "asset": "AAVE", "kind": "crypto", "measure": "revenue", "metric": "usd", "above": 5000000 },
+  { "asset": "NVDA", "kind": "stock", "measure": "revenue", "metric": "growthPct", "above": 25 },
+  { "asset": "TSLA", "kind": "stock", "measure": "netIncome", "metric": "growthPct", "above": 0 }
+]

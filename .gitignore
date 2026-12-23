@@ -1,0 +1,33 @@
+node_modules/
+.env*
+dist
+out
+cache
+state
+chat-state
+gpu-state
+
+# Only for our own server and this computer
+.hostinger
+.vscode
+deploy/*
+!deploy/nginx.conf
+NOTES.private.md
+
+# The service that starts and rents out GPU machines. The rest runs without it
+src/gpu/cards.ts
+src/gpu/own.ts
+src/gpu/rent.ts
+scripts/own-gpu.ts
+test/own-gpu.test.ts
+test/rent.test.ts
+
+# Drafts and pictures from trying things out
+research_notes
+brand/*
+!brand/final
+/*.png
+/og-a.txt
+
+# Notes for ourselves. The public docs are at orsako.com/docs
+*.md

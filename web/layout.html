@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="{{description}}">
+<title>{{title}}</title>
+<meta property="og:site_name" content="Orsako">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://orsako.com/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Orsako logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@orsakoRH">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/site.js"></script>
+</head>
+<body class="site">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar" id="bar">
+  <a class="brand" href="/">{{mark}}<span>Orsako</span></a>
+  <nav id="nav" aria-label="Main">
+    <div class="group" id="uses">
+      <button type="button" aria-expanded="false" aria-controls="uses-list">What it does<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1.5 1.5 4.5 4.5 4.5-4.5"/></svg></button>
+      <ul id="uses-list">
+        <li><a href="/check"><b>Check a reason</b><span>Is it still true today?</span></a></li>
+        <li><a href="/ask-ai"><b>Ask AI</b><span>Say it in your own words</span></a></li>
+        <li><a href="/agents"><b>Connect your agent</b><span>It checks before it buys</span></a></li>
+        <li><a href="/gpu"><b>GPU rent</b><span>What AI computing costs, and machines to rent</span></a></li>
+        <li><a href="/public-reasons"><b>Public reasons</b><span>Our own list, on chain</span></a></li>
+        <li><a href="/build"><b>Build with it</b><span>A script or a contract</span></a></li>
+        <li><a href="/privacy"><b>Privacy</b><span>What we can and cannot see</span></a></li>
+      </ul>
+    </div>
+    <a href="/how-it-works">How it works</a>
+    <a href="/docs">Docs</a>
+    <a href="/roadmap">Roadmap</a>
+  </nav>
+  <a class="main open-app" href="/app">Open the app</a>
+  <button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i></i><i></i></button>
+</header>
+<main id="main">
+{{main}}
+<section class="closing" data-status="ALIVE" data-scene="letters" aria-labelledby="closing-title">
+  <div class="letters" aria-hidden="true"><i>o</i><i>r</i><i>s</i><i>a</i><i>k</i><i>o</i></div>
+  <div class="inner">
+    <h2 id="closing-title">{{closing}}</h2>
+    {{search}}
+    <p class="go"><a class="main" href="{{openhref}}">{{opentext}}</a><a class="next" href="{{nexthref}}">Next: {{nexttext}}</a></p>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="inner">
+    <p>Orsako is data, not investment advice. It runs on Robinhood Chain and is not made or endorsed by Robinhood.</p>
+    <p class="links"><a href="/docs">Docs</a><a href="/check">Check a reason</a><a href="/ask-ai">Ask AI</a><a href="/agents">Connect your agent</a><a href="/gpu">GPU rent</a><a href="/public-reasons">Public reasons</a><a href="/build">Build with it</a><a href="/privacy">Privacy</a><a href="/how-it-works">How it works</a><a href="/roadmap">Roadmap</a><a href="/token">$ORS token</a><a href="https://x.com/orsakoRH" target="_blank" rel="me noopener noreferrer">Orsako on X</a></p>
+  </div>
+</footer>
+<div id="toasts" aria-live="polite"></div>
+</body>
+</html>

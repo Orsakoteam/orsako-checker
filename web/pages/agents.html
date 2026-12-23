@@ -1,0 +1,79 @@
+<!-- title: Connect your AI agent: Orsako -->
+<!-- description: Let Grok, ChatGPT, Claude or your own agent check a reason before it places an order. Free, with no account and no key. -->
+<!-- closing: Give your agent a reason to stop -->
+<!-- open: /app#connect Connect an agent -->
+<!-- next: /public-reasons Public reasons -->
+<section class="hero ink" aria-labelledby="title">
+  <div class="inner split">
+    <div>
+      <h1 id="title">Your agent checks the reason before it buys</h1>
+      <p class="big">Connect Orsako to the AI you already use. Tell it what to buy and why. It looks up whether the why is true, and shows you the order only when it is.</p>
+      <p class="go"><a class="main" href="/app#connect">Connect an agent</a></p>
+    </div>
+    <div class="demos">
+      <figure class="demo" data-scene="demo" data-asset="AAVE" aria-label="Example: the reason holds">
+        <p class="from you">Buy $50 of AAVE because Aave earns more than $5M a month.</p>
+        <p class="from tool"><b>check_reasons</b> <span></span></p>
+        <p class="from ai"></p>
+      </figure>
+      <figure class="demo" data-scene="demo" data-asset="TSLA" aria-label="Example: Tesla, with today's status">
+        <p class="from you">Buy $50 of TSLA because its revenue keeps growing.</p>
+        <p class="from tool"><b>check_reasons</b> <span></span></p>
+        <p class="from ai"></p>
+        <figcaption>Example conversations, using our newest numbers.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="plain why-now" aria-labelledby="why-title">
+  <div class="inner">
+    <h2 id="why-title">Why this matters now</h2>
+    <p class="giant-text" data-scene="light">In December 2026 Robinhood let people trade through Muse, ChatGPT and Grok Bot. An agent can now place the order. It still needs to know whether your reason is true.</p>
+    <p class="fine">Read <a href="https://robinhood.com/newsroom/robinhood-muse-chatgpt-grokbot/" target="_blank" rel="noopener noreferrer">Robinhood's announcement</a>. Robinhood does not run or endorse Orsako.</p>
+  </div>
+</section>
+
+<section class="ink gate" data-scene="gate" aria-labelledby="gate-title">
+  <div class="inner">
+    <h2 id="gate-title">Only reasons that hold go through</h2>
+    <p class="big">Alive means go on and ask you. Weakened, dead, unknown or no answer at all means stop and tell you why.</p>
+  </div>
+{{gate}}
+</section>
+
+<section class="tint" aria-labelledby="steps-title">
+  <div class="inner">
+    <div class="lead"><h2 id="steps-title">Four steps to connect</h2><p>The app has the address, the rules to paste and the menu path for each AI.</p></div>
+    <ol class="trail" data-scene="trail">
+      <li><h3>Add our address to your AI</h3><p>It works with {{applist}}, and with other apps that accept MCP servers. No account, no key.</p></li>
+      <li><h3>Try one question</h3><p>Ask it to check whether Aave still earns more than $5M a month. You should get a status, a number and a link.</p></li>
+      <li><h3>Paste the rules</h3><p>They tell your AI to ask for your reason, check it, and place an order only after you approve that exact order.</p></li>
+      <li><h3>Connect your broker, if you want</h3><p>We never see your order or your money. The agent talks to your broker, and only asks us about the reason.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="plain" aria-labelledby="limits-title">
+  <div class="inner">
+    <h2 id="limits-title">What it cannot do</h2>
+    <div class="two">
+      <div><h3>It is not a lock</h3><p>Rules in an AI's instructions can be ignored by the AI, and we cannot stop an order. Keep order approval switched on.</p></div>
+      <div><h3>It does not buy</h3><p>Orsako has no access to your broker or wallet. Buying with our own agent is on the <a href="/roadmap">roadmap</a>, with conditions it has to meet first.</p></div>
+      <div><h3>It never blocks a sale</h3><p>The check is for buying. You can always sell.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tint" aria-labelledby="agent-faq">
+  <div class="inner">
+    <h2 id="agent-faq">Questions about connecting</h2>
+    <div class="faq">
+      <details><summary>What is an MCP server?</summary><p>The standard way to give an AI app a new tool. You add our address once, and your AI can then ask us to check a reason.</p></details>
+      <details><summary>What does my agent send you?</summary><p>The reason: the asset, the number and the limit. Our rules tell it to leave out your name, balances and account details. We answer and store nothing.</p></details>
+      <details><summary>What can the tools do?</summary><p>There are five: find an asset, check reasons, get the numbers, calculate a formula, and compare GPU prices. All of them only read. <a href="/docs#tools">See each tool and an example answer</a></p></details>
+      <details><summary>Do I have to connect a broker?</summary><p>No. Without one, your AI can still check reasons and tell you the result. Connect a broker only if you want it to place orders.</p></details>
+      <details><summary>What if Orsako does not answer?</summary><p>The rules say that no answer means stop. Your agent should not order, and should tell you why.</p></details>
+    </div>
+  </div>
+</section>
