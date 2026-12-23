@@ -114,6 +114,7 @@ const fills: Record<string, string> = {
   tokenhead: token.address
     ? `<h1 id="title">$ORS is the Orsako token</h1><p class="big">It is on Robinhood Chain, chain ID 4663. This is its only address. A token with any other address is not ours.</p><p class="address"><a href="https://robinhoodchain.blockscout.com/token/${token.address}" target="_blank" rel="noopener noreferrer"><code>${token.address}</code></a></p>`
     : `<h1 id="title">$ORS is the Orsako token. It has not launched yet.</h1><p class="big">It will launch on Robinhood Chain. There is no contract address today, so any token that uses our name now is not ours. The address will appear on this page and on <a href="https://x.com/orsakoRH" target="_blank" rel="noopener noreferrer">@orsakoRH</a>.</p>`,
+  tokencopy: token.address ? `<div class="copy ca"><a href="/token">$ORS contract</a><code>${token.address}</code></div>` : "",
   tokenwhen: token.address ? "" : "None of this works before the launch.",
   tokenroad: token.address ? "" : `<li>Launch <a href="/token">$ORS</a> on Robinhood Chain. Holders get more AI, and renters can pay for GPUs with it.</li>`,
 };
