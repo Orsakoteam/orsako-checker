@@ -154,5 +154,7 @@ for (const name of PAGES) write(`${name}/index.html`, named(page(name)));
 const android = JSON.parse(read("data/android.json")) as { package: string; certificates: string[] };
 mkdirSync(new URL(".well-known/", dist), { recursive: true });
 write(".well-known/assetlinks.json", JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: android.package, sha256_cert_fingerprints: android.certificates } }]));
+// Shows HEY Research that the project page there is ours.
+write(".well-known/hey-research.txt", "tEn1WA_NFjLBQRQcTyGYw5eKEJPxeOcF");
 copyFileSync(new URL(FONT, root), new URL("font.woff2", dist));
 console.log(`Built dist/ with ${assets.length} assets and ${sources.length} sources.`);
