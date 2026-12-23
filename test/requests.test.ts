@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { makeRequests, paidFor, type Request, type RequestOptions } from "../src/board/requests.ts";
+import { confirmPaid, makeRequests, paidFor, type Request, type RequestOptions } from "../src/board/requests.ts";
 import { boardId } from "../src/board/read.ts";
 import type { Evidence, Period } from "../src/reasons/types.ts";
 import type { Payment } from "../src/token/payment.ts";
@@ -36,7 +36,7 @@ test("an asset goes from the question to the board", async () => {
   assert.ok((await desk.pay(q.id, q.secret, TX(1)) as { pending?: boolean }).pending, "not on the chain yet");
   paid(TX(1), q.wei!);
   assert.equal((await desk.pay(q.id, q.secret, TX(1))).stage, "paid");
-  assert.deepEqual(paidFor(w.file), [{ key: "llama:maple", name: "MAPLE", evidence: llama("maple") }]);
+  assert.deepEqual(paidFor(w.file).good.map((r) => [r.key, r.evidence]), [["llama:maple", llama("maple")]]);
   // A restart keeps it, and the board itself says when it is done.
   const again = make();
   assert.equal((await again.look(q.id, q.secret)).stage, "paid");
@@ -72,7 +72,7 @@ test("a payment counts once, exactly, and only when it reached us", async () => 
   await assert.rejects(desk.pay(a.id, a.secret, TX(3)), /failed on the chain/);
   paid(TX(4), a.wei!, { at: start - 600_000 });
   await assert.rejects(desk.pay(a.id, a.secret, TX(4)), /older/);
-  assert.equal(paidFor(w.file).length, 0);
+  assert.equal(paidFor(w.file).good.length, 0);
   paid(TX(5), a.wei!);
   await desk.pay(a.id, a.secret, TX(5).toUpperCase().replace("0X", "0x"));
   await assert.rejects(desk.pay(b.id, b.secret, TX(5)), /already used/);
@@ -86,7 +86,7 @@ test("two people pay for the same asset: the second gets their $ORS back", async
   assert.deepEqual([one.stage, two.stage], ["paid", "refund"]);
   assert.match(two.why!, /back/);
   assert.equal(w.file.find((r) => r.stage === "refund")!.payer, "0xsecond");
-  assert.equal(paidFor(w.file).length, 1);
+  assert.equal(paidFor(w.file).good.length, 1);
 });
 
 test("old requests that nobody paid for are forgotten, paid ones never", async () => {
@@ -97,4 +97,32 @@ test("old requests that nobody paid for are forgotten, paid ones never", async (
   await desk.quote("c");
   assert.deepEqual(w.file.map((r) => r.key), ["llama:a", "llama:c"]);
   await assert.rejects(desk.look(b.id, b.secret), /do not know/);
+});
+
+test("the owner's computer does not trust the list from the server", async () => {
+  const { w, make, paid } = world(), desk = make(), q = await desk.quote("maple");
+  paid(TX(1), q.wei!);
+  await desk.pay(q.id, q.secret, TX(1));
+  const real = w.file[0]!;
+  const changed = (over: object) => paidFor([{ ...real, ...over }]);
+  assert.equal(changed({}).good.length, 1);
+  assert.equal(changed({ key: "llama:aave" }).bad, 1);
+  assert.equal(changed({ evidence: { ...real.evidence, slug: "../../x" } }).bad, 1);
+  assert.equal(changed({ evidence: { ...real.evidence, extra: 1 } }).bad, 1);
+  assert.equal(changed({ evidence: { ...real.evidence, name: "a\u001b[2Jb" } }).bad, 1);
+  assert.equal(changed({ tx: undefined }).bad, 1);
+
+  const checks = {
+    token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, price: 250_000, used: new Set<string>(), payment: async (tx: string) => w.chain.get(tx),
+    numbers: async (asset: string) => ({ key: asset.replace("crypto:", "llama:"), ticker: null, evidence: llama(asset.slice(7)), periods: GOOD }),
+  };
+  const [good] = changed({}).good;
+  assert.deepEqual(await confirmPaid(good!, checks), llama("maple"));
+  await assert.rejects(confirmPaid({ ...good!, tx: TX(9) }, checks), /not on the chain/);
+  await assert.rejects(confirmPaid({ ...good!, wei: "1000001" }, checks), /not one we ask for/);
+  await assert.rejects(confirmPaid(good!, { ...checks, used: new Set([good!.tx]) }), /already put/);
+  const lie = { ...good!, evidence: { ...good!.evidence, name: "Another name" } };
+  assert.equal((await confirmPaid(lie, checks)).name, "MAPLE");
+  await assert.rejects(confirmPaid(good!, { ...checks, numbers: async () => ({ key: "llama:other", ticker: null, evidence: llama("other"), periods: GOOD }) }), /our own catalog/);
+  assert.equal(changed({ key: "llama:trade[xyz]", evidence: llama("trade[xyz]") }).good.length, 1);
 });

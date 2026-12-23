@@ -13,7 +13,7 @@ import { readBoard } from "../src/board/plan.ts";
 import { makeRequests, type Request } from "../src/board/requests.ts";
 import { makeClient } from "../src/chain.ts";
 import { makeHolders } from "../src/token/holder.ts";
-import { paymentsTo } from "../src/token/payment.ts";
+import { payTo, paymentsTo } from "../src/token/payment.ts";
 import { readToken } from "../src/token/settings.ts";
 
 // The chat behind /api/chat. It needs OPENROUTER_API_KEY and the built dist/data.json.
@@ -106,10 +106,9 @@ function board() {
   const config = JSON.parse(readFileSync(at("board.config.json"), "utf8")) as { address: `0x${string}` | null };
   if (!token.address || !token.board.open || !config.address) return {};
   const chain = makeClient(), file = at("chat-state/board-requests.json"), draft = at("chat-state/board-requests.tmp"), address = config.address;
-  const payTo = getAddress(process.env["RENT_PAY_TO"] ?? "0x04e2c7f699661fBD679A89E6442d286785a180Fe");
   let seen: { at: number; keys: Set<string> } | undefined;
   return { board: makeRequests({
-    token: token.address, price: token.board.price, payTo, payment: paymentsTo(chain, payTo),
+    token: token.address, price: token.board.price, payTo: payTo(), payment: paymentsTo(chain, payTo()),
     numbers: async (asset) => {
       const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
       return { key: sourceId(evidence), ticker: found.ticker, evidence, periods };

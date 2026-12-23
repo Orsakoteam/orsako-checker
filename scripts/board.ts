@@ -4,7 +4,10 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { boardAbi } from "../src/board/abi.ts";
 import { bundle, planCalls, readBoard, type SourceData } from "../src/board/plan.ts";
 import { makeClient, robinhoodChain } from "../src/chain.ts";
-import { paidFor, type Request } from "../src/board/requests.ts";
+import { confirmPaid, paidFor } from "../src/board/requests.ts";
+import { openCatalog } from "../src/catalog/open.ts";
+import { payTo, paymentsTo } from "../src/token/payment.ts";
+import { readToken } from "../src/token/settings.ts";
 import { fetchAllPeriods, fetchPeriods, sourceId } from "../src/reasons/fetch.ts";
 import type { Reason } from "../src/reasons/types.ts";
 
@@ -88,14 +91,30 @@ async function publish() {
   const wanted: SourceData[] = [...new Map(reasons.map((r) => [sourceId(r.evidence), r.evidence]))]
     .map(([k, evidence]) => ({ key: k, evidence, periods: periods.get(k) ?? [] }));
   // Assets that visitors paid for. One of them failing must not stop the others or our own list.
-  const asked = existsSync(at("chat-state/board-requests.json")) ? paidFor(json<Request[]>("chat-state/board-requests.json")).filter((r) => !ours.has(r.key)) : [];
-  const there = new Set(existing.map((s) => s.key));
-  for (const r of asked) {
-    if (!there.has(r.key) && !roles.owner) console.log(`WAITS  ${r.name}: paid for. The owner adds it with npm run board:requests`);
+  const list = "chat-state/board-requests.json", usedList = "chat-state/board-used.json";
+  const { good, bad } = paidFor(existsSync(at(list)) ? json<{ stage: string }[]>(list) : []);
+  if (bad) console.log(`CHECK  ${bad} paid requests do not look like ours and were left out`);
+  const used = new Set(existsSync(at(usedList)) ? json<string[]>(usedList) : []), fresh: string[] = [];
+  const there = new Set(existing.map((s) => s.key)), token = readToken(), catalog = openCatalog();
+  const numbers = async (asset: string) => {
+    const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
+    return { key: sourceId(evidence), ticker: found.ticker, evidence, periods };
+  };
+  for (const r of good.filter((x) => !ours.has(x.key))) {
+    const name = r.evidence.name;
+    if (!there.has(r.key) && !roles.owner) console.log(`WAITS  ${name}: paid for. The owner adds it from their own computer`);
     else try {
-      wanted.push({ key: r.key, evidence: r.evidence, periods: await fetchPeriods(r.evidence) });
+      let evidence: SourceData["evidence"] = r.evidence;
+      if (!there.has(r.key)) {
+        if (!token.address) throw new Error("there is no token to pay with");
+        evidence = await confirmPaid(r, { token: token.address, price: token.board.price, payTo: payTo(), payment: paymentsTo(client, payTo()), numbers, used });
+        used.add(r.tx);
+        fresh.push(r.tx);
+        console.log(`PAID   ${evidence.name}, ${r.key}, with ${r.tx}`);
+      }
+      wanted.push({ key: r.key, evidence, periods: await fetchPeriods(evidence) });
     } catch (e) {
-      console.log(`CHECK  ${r.name}: its numbers did not load. ${(e as Error).message.slice(0, 80)}`);
+      console.log(`CHECK  ${name} was left out: ${(e as Error).message.slice(0, 120)}`);
     }
   }
   const { calls, lines, warnings, held } = planCalls(wanted, existing, roles, process.argv.includes("--force"));
@@ -119,6 +138,8 @@ async function publish() {
   if (!send) return console.log("Nothing was sent. Add -- --send to publish.");
   if (!config.address) throw new Error("Deploy the board first.");
   await transact({ to: config.address, data });
+  // Kept on this computer, so that a changed list cannot use one payment twice.
+  if (fresh.length) writeFileSync(at(usedList), JSON.stringify([...used]));
 }
 
 const commands: Record<string, () => void | Promise<void>> = { wallet, "server-wallet": serverWallet, deploy, authorize, publish };

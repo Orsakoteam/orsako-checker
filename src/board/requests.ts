@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { formatUnits } from "viem";
+import { z } from "zod";
+import { sourceId } from "../reasons/fetch.ts";
 import { judge } from "../reasons/judge.ts";
 import type { Evidence, Period } from "../reasons/types.ts";
 import type { Payment } from "../token/payment.ts";
@@ -114,5 +116,37 @@ export function makeRequests(o: RequestOptions) {
   };
 }
 export type Requests = ReturnType<typeof makeRequests>;
-/** What the owner's computer and the daily job need to know, without the secrets of the visitors. */
-export const paidFor = (all: Request[]) => all.filter((r) => r.stage === "paid").map(({ key, name, evidence }) => ({ key, name, evidence }));
+
+// The list comes from the server, and the owner's key adds what is in it. So it is read like any other input from outside.
+const label = z.string().min(1).max(120).regex(/^[^\p{Cc}]+$/u);
+const Paid = z.object({
+  key: z.string(),
+  wei: z.string().regex(/^\d{1,40}$/), tx: z.string().regex(/^0x[0-9a-f]{64}$/),
+  evidence: z.discriminatedUnion("source", [
+    z.object({ source: z.literal("llama"), slug: z.string().regex(/^[\w.()[\]-]{1,100}$/), name: label, measure: label }).strict(),
+    z.object({ source: z.literal("sec"), cik: z.number().int().positive(), tag: z.string().regex(/^\w{1,200}$/), name: label, measure: label }).strict(),
+  ]),
+}).refine((r) => r.key === sourceId(r.evidence), "The key does not belong to this source.");
+export type PaidRequest = z.infer<typeof Paid>;
+
+/** The paid requests in the list, and how many of them do not look like ours. */
+export function paidFor(list: readonly { stage: string }[]): { good: PaidRequest[]; bad: number } {
+  const read = list.filter((r) => r.stage === "paid").map((r) => Paid.safeParse(r));
+  return { good: read.flatMap((r) => (r.success ? [r.data] : [])), bad: read.filter((r) => !r.success).length };
+}
+
+/**
+ * Before the owner's key adds a source: the payment is looked up on the chain again, and the source is taken from our own
+ * catalog. A changed list on the server can then neither add an asset for free nor put a wrong name or number on the board.
+ */
+export async function confirmPaid(r: PaidRequest, o: Pick<RequestOptions, "token" | "payTo" | "price" | "payment" | "numbers"> & { used: ReadonlySet<string> }): Promise<Evidence> {
+  if (o.used.has(r.tx)) throw new Error("this payment has already put an asset on the board");
+  const wei = BigInt(r.wei);
+  if (wei < BigInt(o.price) * 10n ** 18n || wei % 10n ** 6n !== 1n) throw new Error("the amount is not one we ask for");
+  const p = await o.payment(r.tx, { address: o.token, amount: wei });
+  if (!p?.ok || p.to?.toLowerCase() !== o.payTo.toLowerCase() || p.value !== wei) throw new Error("the payment is not on the chain");
+  // The exact id, because two assets can share a ticker.
+  const own = await o.numbers(r.evidence.source === "llama" ? `crypto:${r.evidence.slug}` : `stock:${r.evidence.cik}`);
+  if (own.key !== r.key) throw new Error(`our own catalog says ${own.key}`);
+  return own.evidence;
+}

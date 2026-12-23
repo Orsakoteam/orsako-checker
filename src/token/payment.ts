@@ -1,5 +1,8 @@
-import type { PublicClient } from "viem";
+import { getAddress, type PublicClient } from "viem";
 import { received } from "./transfer.ts";
+
+/** Where visitors pay. */
+export const payTo = () => getAddress(process.env["RENT_PAY_TO"] ?? "0x04e2c7f699661fBD679A89E6442d286785a180Fe");
 
 /** `to` is null when the payment did not reach us. `at` is the time of its block. */
 export type Payment = { to: string | null; from: string; value: bigint; ok: boolean; at: number };
