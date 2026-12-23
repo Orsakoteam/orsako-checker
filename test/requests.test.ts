@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { confirmPaid, makeRequests, paidFor, type Request, type RequestOptions } from "../src/board/requests.ts";
+import { confirmPaid, confirmRefund, makeRequests, paidFor, type Request, type RequestOptions } from "../src/board/requests.ts";
 import { boardId } from "../src/board/read.ts";
 import type { Evidence, Period } from "../src/reasons/types.ts";
 import type { Payment } from "../src/token/payment.ts";
@@ -122,10 +122,13 @@ test("the owner's computer does not trust the list from the server", async () =>
   await assert.rejects(confirmPaid({ ...good!, wei: "1000001" }, checks), /not one we ask for/);
   for (const other of ["llama:other", "sent back"]) await assert.rejects(confirmPaid(good!, { ...checks, used: new Map([[good!.tx, other]]) }), /sent back or belongs/);
   assert.ok(await confirmPaid(good!, { ...checks, used: new Map([[good!.tx, good!.key]]) }));
-  const twice = paidFor([real, { ...real, tx: TX(2) }, { ...real, stage: "refund", tx: TX(3) }]);
+  const twice = paidFor([real, { ...real, tx: TX(2) }, { ...real, stage: "refund", tx: TX(3), wei: "7" }]);
   const messy = paidFor([{ ...real, stage: "refund", tx: ` ${TX(3).toUpperCase().replace("0X", "0x")} ` }, { ...real, stage: "refund", tx: "0x12" }]);
-  assert.deepEqual([messy.refunds, messy.bad], [[TX(3)], 1]);
-  assert.deepEqual([twice.good.length, twice.good[0]!.tx, twice.bad, twice.refunds], [1, TX(1), 1, [TX(3)]]);
+  assert.deepEqual([messy.refunds, messy.bad], [[{ tx: TX(3), wei: real.wei }], 1]);
+  assert.deepEqual(await confirmRefund({ tx: good!.tx, wei: good!.wei }, checks), { to: w.chain.get(TX(1))!.from, amount: String(Number(BigInt(good!.wei) / 10n ** 18n)) + "." + good!.wei.slice(-18) });
+  await assert.rejects(confirmRefund({ tx: TX(9), wei: good!.wei }, checks), /not on the chain/);
+  await assert.rejects(confirmRefund({ tx: good!.tx, wei: good!.wei }, { ...checks, used: new Map([[good!.tx, good!.key]]) }), /already paid for/);
+  assert.deepEqual([twice.good.length, twice.good[0]!.tx, twice.bad, twice.refunds], [1, TX(1), 1, [{ tx: TX(3), wei: "7" }]]);
   const lie = { ...good!, evidence: { ...good!.evidence, name: "Another name" } };
   assert.equal((await confirmPaid(lie, checks)).name, "MAPLE");
   await assert.rejects(confirmPaid(good!, { ...checks, numbers: async () => ({ key: "llama:other", ticker: null, evidence: llama("other"), periods: GOOD }) }), /our own catalog/);

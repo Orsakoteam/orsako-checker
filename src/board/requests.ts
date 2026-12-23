@@ -120,9 +120,11 @@ export type Requests = ReturnType<typeof makeRequests>;
 // The list comes from the server, and the owner's key adds what is in it. So it is read like any other input from outside.
 const label = z.string().min(1).max(120).regex(/^[^\p{Cc}]+$/u);
 const Hash = z.string().trim().toLowerCase().regex(/^0x[0-9a-f]{64}$/);
+const Amount = z.string().regex(/^\d{1,40}$/);
+const Back = z.object({ tx: Hash, wei: Amount });
 const Paid = z.object({
   key: z.string(),
-  wei: z.string().regex(/^\d{1,40}$/), tx: Hash,
+  wei: Amount, tx: Hash,
   evidence: z.discriminatedUnion("source", [
     z.object({ source: z.literal("llama"), slug: z.string().regex(/^[\w.()[\]-]{1,100}$/), name: label, measure: label }).strict(),
     z.object({ source: z.literal("sec"), cik: z.number().int().positive(), tag: z.string().regex(/^\w{1,200}$/), name: label, measure: label }).strict(),
@@ -131,12 +133,28 @@ const Paid = z.object({
 export type PaidRequest = z.infer<typeof Paid>;
 
 /** The paid requests in the list, one for each asset, how many of them do not look like ours, and the payments we send back. */
-export function paidFor(list: readonly { stage: string; tx?: unknown }[]): { good: PaidRequest[]; bad: number; refunds: string[] } {
+export function paidFor(list: readonly { stage: string; tx?: unknown; wei?: unknown }[]): { good: PaidRequest[]; bad: number; refunds: z.infer<typeof Back>[] } {
   const read = list.filter((r) => r.stage === "paid").map((r) => Paid.safeParse(r)), good = new Map<string, PaidRequest>();
   for (const r of read) if (r.success && !good.has(r.data.key)) good.set(r.data.key, r.data);
-  const back = list.filter((r) => r.stage === "refund").map((r) => Hash.safeParse(r.tx)), refunds = back.flatMap((r) => (r.success ? [r.data] : []));
+  const back = list.filter((r) => r.stage === "refund").map((r) => Back.safeParse(r)), refunds = back.flatMap((r) => (r.success ? [r.data] : []));
   return { good: [...good.values()], bad: read.length - good.size + back.length - refunds.length, refunds };
 }
+
+async function arrived(tx: string, wei: bigint, o: Pick<RequestOptions, "token" | "payTo" | "payment">): Promise<Payment> {
+  const p = await o.payment(tx, { address: o.token, amount: wei });
+  if (!p?.ok || p.to?.toLowerCase() !== o.payTo.toLowerCase() || p.value !== wei) throw new Error("the payment is not on the chain");
+  return p;
+}
+
+/** Who gets how much back. Both come from the chain, because the list on the server could name anyone. */
+export async function confirmRefund(r: { tx: string; wei: string }, o: Pick<RequestOptions, "token" | "payTo" | "payment"> & { used: ReadonlyMap<string, string> }): Promise<{ to: string; amount: string }> {
+  const asset = o.used.get(r.tx);
+  if (asset && asset !== SENT_BACK) throw new Error(`this payment already paid for ${asset}`);
+  const p = await arrived(r.tx, BigInt(r.wei), o);
+  return { to: p.from, amount: formatUnits(p.value, 18) };
+}
+/** What the owner's own list says about a payment that goes back. */
+export const SENT_BACK = "sent back";
 
 /**
  * Before the owner's key adds a source: the payment is looked up on the chain again, and the source is taken from our own
@@ -147,8 +165,7 @@ export async function confirmPaid(r: PaidRequest, o: Pick<RequestOptions, "token
   if ((o.used.get(r.tx) ?? r.key) !== r.key) throw new Error("this payment was sent back or belongs to another asset");
   const wei = BigInt(r.wei);
   if (wei < BigInt(o.price) * 10n ** 18n || wei % 10n ** 6n !== 1n) throw new Error("the amount is not one we ask for");
-  const p = await o.payment(r.tx, { address: o.token, amount: wei });
-  if (!p?.ok || p.to?.toLowerCase() !== o.payTo.toLowerCase() || p.value !== wei) throw new Error("the payment is not on the chain");
+  await arrived(r.tx, wei, o);
   // The exact id, because two assets can share a ticker.
   const own = await o.numbers(r.evidence.source === "llama" ? `crypto:${r.evidence.slug}` : `stock:${r.evidence.cik}`);
   if (own.key !== r.key) throw new Error(`our own catalog says ${own.key}`);

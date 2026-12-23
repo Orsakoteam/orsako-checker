@@ -4,7 +4,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { boardAbi } from "../src/board/abi.ts";
 import { bundle, planCalls, readBoard, type SourceData } from "../src/board/plan.ts";
 import { makeClient, robinhoodChain } from "../src/chain.ts";
-import { confirmPaid, paidFor } from "../src/board/requests.ts";
+import { confirmPaid, confirmRefund, paidFor, SENT_BACK } from "../src/board/requests.ts";
 import { openCatalog } from "../src/catalog/open.ts";
 import { payTo, paymentsTo } from "../src/token/payment.ts";
 import { readToken } from "../src/token/settings.ts";
@@ -92,19 +92,25 @@ async function publish() {
     .map(([k, evidence]) => ({ key: k, evidence, periods: periods.get(k) ?? [] }));
   // Assets that visitors paid for. One of them failing must not stop the others or our own list.
   const list = "chat-state/board-requests.json", usedList = "chat-state/board-used.json";
-  const { good, bad, refunds } = paidFor(existsSync(at(list)) ? json<{ stage: string; tx?: unknown }[]>(list) : []);
+  const { good, bad, refunds } = paidFor(existsSync(at(list)) ? json<{ stage: string }[]>(list) : []);
   if (bad) console.log(`CHECK  ${bad} requests do not look like ours. They were left out, and no $ORS should go back for them`);
   // Which payment belongs to which asset, kept on this computer. A changed list can then not use one twice.
   const used = new Map(existsSync(at(usedList)) ? Object.entries(json<Record<string, string>>(usedList)) : []);
   const write = () => void (roles.owner && used.size && writeFileSync(at(usedList), JSON.stringify(Object.fromEntries(used))));
-  // Money that goes back never counts again, whatever it was for. Written even without --send, before anyone sends it back.
-  for (const tx of refunds) used.set(tx, "sent back");
-  write();
   const there = new Set(existing.map((s) => s.key)), token = readToken(), catalog = openCatalog();
   const numbers = async (asset: string) => {
     const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
     return { key: sourceId(evidence), ticker: found.ticker, evidence, periods };
   };
+  // Money that goes back never counts again. Written even without --send, before anyone sends it back.
+  if (roles.owner && token.address) for (const r of refunds) try {
+    const first = !used.has(r.tx), { to, amount } = await confirmRefund(r, { token: token.address, payTo: payTo(), payment: paymentsTo(client, payTo()), used });
+    used.set(r.tx, SENT_BACK);
+    write();
+    console.log(`${first ? "REFUND" : "REFUND, shown before: look in the wallet first, it may be sent already"}  ${amount} $ORS to ${to}, for ${r.tx}`);
+  } catch (e) {
+    console.log(`CHECK  do not send anything back for ${r.tx}: ${(e as Error).message.slice(0, 120)}`);
+  }
   for (const r of good.filter((x) => !ours.has(x.key))) {
     const name = r.evidence.name;
     if (!there.has(r.key) && !roles.owner) console.log(`WAITS  ${name}: paid for. The owner adds it from their own computer`);
