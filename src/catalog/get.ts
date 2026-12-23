@@ -1,7 +1,15 @@
 export type Get = (url: string) => Promise<unknown>;
 
 /** A problem the caller can be told about as it is. */
-export class CatalogError extends Error {}
+/** `choices` is there when the words fit several assets, so that a page can offer them as buttons. */
+export type Choice = { id: string; name: string; ticker: string | null; kind: string };
+export class CatalogError extends Error {
+  readonly choices: readonly Choice[];
+  constructor(message: string, choices: readonly Choice[] = []) {
+    super(message);
+    this.choices = choices;
+  }
+}
 
 /** Reads JSON, or what `read` makes of it, with a fixed gap between requests and a few at a time, to stay inside public limits. */
 export function politeGet(gapMs: number, atOnce: number, headers: Record<string, string> = {}, read: (res: Response) => Promise<unknown> = (res) => res.json()): Get {

@@ -20,15 +20,19 @@ export type Request = {
   wei: string; made: number; tx?: string; payer?: string; paid?: number; why?: string;
 };
 export class RequestError extends Error {}
+/** The newest number the board holds for an asset. */
+export type OnBoard = { end: string; usd: number; growthPct?: number };
 export type RequestOptions = {
   token: string; payTo: string;
+  /** While closed nobody can ask for a new asset. Requests made before stay visible and can still be paid. */
+  open: boolean;
   /** Whole $ORS. A fixed number, so no market price can be pushed to pay less. */
   price: number;
   payment: (tx: string, token: { address: string; amount: bigint }) => Promise<Payment | undefined>;
   /** The revenue of an asset. Its errors are for the visitor. */
   numbers: (asset: string) => Promise<{ key: string; ticker: string | null; evidence: Evidence; periods: Period[] }>;
-  /** The keys of all sources on the board now. */
-  onBoard: () => Promise<ReadonlySet<string>>;
+  /** All sources on the board now, by key. A new one has no number until the daily job ran. */
+  onBoard: () => Promise<ReadonlyMap<string, OnBoard | undefined>>;
   load: () => Request[]; save: (all: Request[]) => void;
   random: (bytes: number) => string; now?: () => number;
 };
@@ -56,10 +60,20 @@ export function makeRequests(o: RequestOptions) {
   }
 
   return {
-    offer: { open: true, price: o.price },
+    /** What everyone may see: the price, and the assets that got on the board this way. Never who paid. */
+    async offer() {
+      const paid = [...all.values()].filter((r) => r.stage === "paid").sort((a, b) => b.paid! - a.paid!).slice(0, 60);
+      const board = paid.length ? await o.onBoard().catch((e: unknown) => void console.error("board not read:", (e as Error).message.slice(0, 100))) : undefined;
+      const added = paid.flatMap((r) => {
+        const newest = board?.get(r.key);
+        return newest ? [{ name: r.name, ticker: r.ticker, measure: r.evidence.measure, against: r.evidence.source === "sec" ? "a year earlier" : "the three months before", ...newest }] : [];
+      });
+      return { open: o.open, price: o.price, added };
+    },
 
     /** Everything that could go wrong is checked here, before anyone pays. */
     async quote(asset: string) {
+      if (!o.open) throw new RequestError("New requests are closed right now.");
       const { key, ticker, evidence, periods } = await o.numbers(asset), name = evidence.name;
       const today = new Date(now()).toISOString().slice(0, 10), known = periods.filter((p) => p.knownOn <= today);
       // The board and its daily job read these two only.

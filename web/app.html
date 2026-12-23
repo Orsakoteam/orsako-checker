@@ -174,17 +174,25 @@
       <div class="chips" id="filter" role="group" aria-label="Show reasons by status"></div>
       <ul id="board" class="board"></ul>
       <button type="button" class="more" id="more"></button>
+      <div id="put-added" class="put-added" role="region" aria-labelledby="put-added-title" hidden>
+        <h2 id="put-added-title">Added by visitors</h2>
+        <p>Someone paid $ORS to have these on the board. The numbers come from the SEC or DefiLlama, and paying cannot change them.</p>
+        <ul id="put-added-list"></ul>
+        <a id="put-added-link" target="_blank" rel="noopener noreferrer">See the board on Robinhood Chain</a>
+      </div>
       <div id="put" class="put" role="region" aria-labelledby="put-title" hidden>
         <div>
           <h2 id="put-title">Put an asset on the board</h2>
-          <p>Pay once and its revenue goes on Robinhood Chain, updated every day for bots and contracts to read. You pay for the record and never for the result: the numbers come from the SEC or DefiLlama, whoever pays.</p>
-          <p class="put-price"><b id="put-price"></b> once</p>
+          <p id="put-closed" hidden>New requests are closed right now. What you asked for before stays here.</p>
+          <p id="put-about">Pay once and its revenue goes on Robinhood Chain, updated every day for bots and contracts to read. You pay for the record and never for the result: the numbers come from the SEC or DefiLlama, whoever pays.</p>
+          <p class="put-price" id="put-cost"><b id="put-price"></b> once</p>
         </div>
         <div>
           <form id="put-form">
             <label for="put-asset">Which coin or company?</label>
             <div class="row"><input id="put-asset" type="text" required maxlength="80" placeholder="A ticker or a name" autocomplete="off" spellcheck="false"><button type="submit" class="main">Find its numbers</button></div>
             <p class="fine" id="put-note" role="status">We check that the numbers exist before you pay.</p>
+            <div id="put-pick" class="put-pick" role="group" aria-label="Which one do you mean?" hidden></div>
           </form>
           <div id="put-pay" class="put-pay" tabindex="-1" hidden></div>
           <ul id="put-mine" class="put-mine" aria-label="Your requests"></ul>

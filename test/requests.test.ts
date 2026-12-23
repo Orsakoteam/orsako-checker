@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { confirmPaid, confirmRefund, makeRequests, paidFor, type Request, type RequestOptions } from "../src/board/requests.ts";
+import { confirmPaid, confirmRefund, makeRequests, paidFor, type OnBoard, type Request, type RequestOptions } from "../src/board/requests.ts";
 import { boardId } from "../src/board/read.ts";
 import type { Evidence, Period } from "../src/reasons/types.ts";
 import type { Payment } from "../src/token/payment.ts";
@@ -15,9 +15,9 @@ const llama = (slug: string): Evidence => ({ source: "llama", slug, name: slug.t
 const GOOD = months([10e6, 11e6, 12e6, 11e6, 13e6, 14e6, 15e6]);
 
 function world(o: Partial<RequestOptions> = {}) {
-  const w = { at: start, n: 0, file: [] as Request[], chain: new Map<string, Payment>(), keys: new Set<string>(["llama:onit"]) };
+  const w = { at: start, n: 0, file: [] as Request[], chain: new Map<string, Payment>(), keys: new Map<string, OnBoard | undefined>([["llama:onit", undefined]]) };
   const make = () => makeRequests({
-    token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, price: 250_000, now: () => w.at, random: (b) => String(++w.n).padStart(b * 2, "0"),
+    token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, open: true, price: 250_000, now: () => w.at, random: (b) => String(++w.n).padStart(b * 2, "0"),
     payment: async (tx) => w.chain.get(tx), onBoard: async () => w.keys, load: () => structuredClone(w.file), save: (x) => (w.file = structuredClone(x)),
     numbers: async (asset) => ({
       key: `llama:${asset}`, ticker: asset.toUpperCase(), evidence: asset === "euro" ? { source: "sec", cik: 1, tag: "R", every: "year", currency: "EUR", name: "EURO", measure: "revenue" } : llama(asset),
@@ -40,7 +40,9 @@ test("an asset goes from the question to the board", async () => {
   // A restart keeps it, and the board itself says when it is done.
   const again = make();
   assert.equal((await again.look(q.id, q.secret)).stage, "paid");
-  w.keys.add("llama:maple");
+  assert.deepEqual((await desk.offer()).added, []);
+  w.keys.set("llama:maple", { end: "2026-11-30", usd: 15e6, growthPct: 4.2 });
+  assert.deepEqual(await desk.offer(), { open: true, price: 250_000, added: [{ name: "MAPLE", ticker: "MAPLE", measure: "revenue", against: "the three months before", end: "2026-11-30", usd: 15e6, growthPct: 4.2 }] });
   assert.equal((await again.look(q.id, q.secret)).stage, "done");
   assert.match(boardId("llama:maple"), /^0x[0-9a-f]{64}$/);
 });
@@ -137,4 +139,14 @@ test("the owner's computer does not trust the list from the server", async () =>
   assert.equal((await confirmPaid(lie, checks)).name, "MAPLE");
   await assert.rejects(confirmPaid(good!, { ...checks, numbers: async () => ({ key: "llama:other", ticker: null, evidence: llama("other"), periods: GOOD }) }), /our own catalog/);
   assert.equal(changed({ key: "llama:trade[xyz]", evidence: llama("trade[xyz]") }).good.length, 1);
+});
+
+test("closed, nobody can ask for something new, and earlier requests still count", async () => {
+  const { w, make, paid } = world(), q = await make().quote("maple");
+  paid(TX(1), q.wei!);
+  const closed = makeRequests({ token: "0x379d675b159a1f31E4bc430B1c9243BF664d40F1", payTo: US, open: false, price: 250_000, now: () => w.at, random: () => "0", payment: async (tx) => w.chain.get(tx), onBoard: async () => Promise.reject(new Error("the chain is away")), load: () => structuredClone(w.file), save: () => undefined, numbers: async () => assert.fail("not asked") });
+  await assert.rejects(closed.quote("maple"), /closed/);
+  // The page still opens when the chain cannot be read.
+  await closed.pay(q.id, q.secret, TX(1)).catch(() => undefined);
+  assert.deepEqual(await closed.offer(), { open: false, price: 250_000, added: [] });
 });

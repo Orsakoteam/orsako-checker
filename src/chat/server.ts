@@ -146,7 +146,7 @@ export function makeChatServer(o: Options) {
         if (!o.follow) throw new Refusal(404, "Not found.");
         return void send(200, { key: o.follow.key });
       }
-      if (req.url === "/api/board" && req.method === "GET") return void send(200, o.board?.offer ?? { open: false });
+      if (req.url === "/api/board" && req.method === "GET") return void send(200, o.board ? await o.board.offer() : { open: false, added: [] });
       const board = /^\/api\/board\/(quote|pay|look)$/.exec(req.url ?? "")?.[1];
       const notify = req.url === "/api/notify" || req.url === "/api/notify/off";
       const order = /^\/api\/rent\/(quote|pay|look|stop)$/.exec(req.url ?? "")?.[1];
@@ -240,7 +240,7 @@ export function makeChatServer(o: Options) {
       if (!(e instanceof Refusal || e instanceof HolderError || answerable)) console.error("chat failed:", e instanceof z.ZodError ? "unexpected reply shape" : (e as Error).message.slice(0, 100));
       if (e instanceof Refusal) send(e.status, { error: e.message });
       // 401 tells the page to forget its pass.
-      else if (answerable) send(409, { error: e.message });
+      else if (answerable) send(409, { error: e.message, ...(e instanceof CatalogError && e.choices.length ? { choices: e.choices.map(({ id, name, ticker, kind }) => ({ id, name, ticker, kind })) } : {}) });
       else if (e instanceof HolderError) send(401, { error: e.message });
       else send(502, { error: req.url?.startsWith("/api/board/") ? "The board cannot be reached right now. If you have paid, your request is safe. Try again in a minute." : req.url?.startsWith("/api/rent/") ? "Renting cannot be reached right now. If you have paid, your order is safe. Try again in a minute." : req.url === "/api/rents" ? "Today's prices did not load. Try again in a minute." : req.url === "/api/private" ? "The private AI cannot be reached right now. The other AIs still work." : "This AI did not answer. Try again or choose another AI." });
     } finally {

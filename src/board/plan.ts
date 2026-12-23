@@ -77,4 +77,9 @@ export function planCalls(wanted: SourceData[], existing: Existing, roles: Roles
 
 export const bundle = (calls: Call[]): Hex => encodeFunctionData({ abi: boardAbi, functionName: "multicall", args: [calls.map((c) => c.data)] });
 
+/** The newest number of a source, back in dollars and percent. */
+export function newestOf(s: Existing[number]): { end: string; usd: number; growthPct?: number } | undefined {
+  const last = s.periods.at(-1);
+  return last && { end: fromDay(last.endDay), usd: Number(last.usd), ...(last.growthPpm === NO_GROWTH ? {} : { growthPct: Number(last.growthPpm) / 10_000 }) };
+}
 export const readBoard = (client: Reader, board: Address | null): Promise<Existing> => (board ? listSources(client, board) : Promise.resolve([]));

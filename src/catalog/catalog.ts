@@ -134,10 +134,10 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
     const all = [...(stock ? [strip(stock)] : []), ...crypto, ...(gpu ? [gpu] : [])], coin = kind === "stock" ? undefined : coinOf(ticker);
     // Litecoin must not turn into the company LTC, and Dogwifhat must not turn into another project called WIF.
     if (coin && crypto.length < 2 && !crypto[0]?.onRobinhood)
-      throw new CatalogError(`${ticker} on Robinhood is the token ${coin}, and we have no revenue numbers for it.${all.length ? ` If you mean another asset with this ticker, ask again with its id: ${all.map(label).join(", ")}.` : ""}`);
+      throw new CatalogError(`${ticker} on Robinhood is the token ${coin}, and we have no revenue numbers for it.${all.length ? ` If you mean another asset with this ticker, ask again with its id: ${all.map(label).join(", ")}.` : ""}`, all);
     const fits = all.length ? all : (await find(id, 50)).filter((a) => plain(a.name) === name && (!kind || a.kind === kind));
     if (fits.length === 1) return fits[0]!;
-    if (fits.length > 1) throw new CatalogError(`Several assets match "${id}". Ask again with one id: ${fits.slice(0, 6).map(label).join(", ")}.`);
+    if (fits.length > 1) throw new CatalogError(`Several assets match "${id}". Ask again with one id: ${fits.slice(0, 6).map(label).join(", ")}.`, fits.slice(0, 6));
     const near = (await find(id, 4)).map(label).join(", ");
     throw new CatalogError(`No asset matches "${id.slice(0, 40)}".${near ? ` Close: ${near}.` : " Funds and tokens without revenue have no such numbers, and some companies do not file with the SEC."}`);
   }

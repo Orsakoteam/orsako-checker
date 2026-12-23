@@ -9,8 +9,8 @@ import { makeChatServer, NotCharged, MAX_TOKENS, type Spend } from "../src/chat/
 import { makeFollow, type Followers } from "../src/notify/follow.ts";
 import { makeSender } from "../src/notify/push.ts";
 import { erc20Abi, getAddress, parseUnits } from "viem";
-import { readBoard } from "../src/board/plan.ts";
-import { makeRequests, type Request } from "../src/board/requests.ts";
+import { newestOf, readBoard } from "../src/board/plan.ts";
+import { makeRequests, type OnBoard, type Request } from "../src/board/requests.ts";
 import { makeClient } from "../src/chain.ts";
 import { makeHolders } from "../src/token/holder.ts";
 import { payTo, paymentsTo } from "../src/token/payment.ts";
@@ -101,21 +101,26 @@ function holders() {
   return { holders: { who, messages, dailyUsd: Number(process.env["CHAT_HOLDER_DAILY_USD"] ?? 1) } };
 }
 
-/** Asking for an asset on the public board. Closed until data/token.json opens it. */
+/** Asking for an asset on the public board. data/token.json opens and closes it. */
 function board() {
   const config = JSON.parse(readFileSync(at("board.config.json"), "utf8")) as { address: `0x${string}` | null };
-  if (!token.address || !token.board.open || !config.address) return {};
+  if (!token.address || !config.address) return {};
   const chain = makeClient(), file = at("chat-state/board-requests.json"), draft = at("chat-state/board-requests.tmp"), address = config.address;
-  let seen: { at: number; keys: Set<string> } | undefined;
+  let seen: { at: number; read: Promise<Map<string, OnBoard | undefined>> } | undefined;
   return { board: makeRequests({
-    token: token.address, price: token.board.price, payTo: payTo(), payment: paymentsTo(chain, payTo()),
+    token: token.address, open: token.board.open, price: token.board.price, payTo: payTo(), payment: paymentsTo(chain, payTo()),
     numbers: async (asset) => {
       const found = await catalog.resolve(asset), { evidence, periods } = await catalog.numbers(found, "revenue");
       return { key: sourceId(evidence), ticker: found.ticker, evidence, periods };
     },
-    onBoard: async () => {
-      if (!seen || Date.now() - seen.at > 300_000) seen = { at: Date.now(), keys: new Set((await readBoard(chain, address)).map((s) => s.key)) };
-      return seen.keys;
+    // One reading serves everyone for five minutes. A failed one is not kept.
+    onBoard: () => {
+      if (!seen || Date.now() - seen.at > 300_000) {
+        const read = readBoard(chain, address).then((all) => new Map(all.map((s) => [s.key, newestOf(s)])));
+        read.catch(() => (seen = undefined));
+        seen = { at: Date.now(), read };
+      }
+      return seen.read;
     },
     load: () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Request[] : []),
     save: (all) => {
