@@ -13,7 +13,7 @@ import { scan, type Known } from "../src/scan/scan.ts";
 const WETH = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
 const AT = "0x00000000000000000000000000000000000000aa", REAL = "0x00000000000000000000000000000000000000bb";
 const facts = (more: Partial<Facts> = {}): Facts => ({ name: "Cat", symbol: "CAT", ruled: "no", powers: [], trade: { works: true, buy: 0, sell: 0 }, ...more });
-const market = (more: Partial<Market> = {}): Market => ({ cash: 50_000, volume: 20_000, sells: 40, pools: [{ id: AT, cash: 50_000 }], link: "https://dexscreener.com/robinhood/x", ...more });
+const market = (more: Partial<Market> = {}): Market => ({ cash: 50_000, volume: 20_000, buys: 50, sells: 40, pools: [{ id: AT, cash: 50_000 }], link: "https://dexscreener.com/robinhood/x", ...more });
 const known = (more: Partial<Known> = {}): Known => ({ address: REAL, symbol: "NVDA", name: "NVIDIA", kind: "stock", asset: "stock:1", ...more });
 const titles = (s: ReturnType<typeof scan>) => s.findings.map((f) => `${f.level}: ${f.title}`).join("\n");
 
@@ -61,8 +61,9 @@ test("trade that the pools cannot explain is called out", () => {
   assert.equal(scan(AT, facts(), market({ cash: 346, volume: 1200 }), []).verdict, "careful");
 });
 
-test("powers count only while somebody can use them, and an issuer's powers are a note", () => {
-  assert.equal(scan(AT, facts({ powers: ["mint", "block"], ruled: "no" }), market(), []).verdict, "clear");
+test("powers are always shown, and an issuer's powers are a note", () => {
+  // "Nobody owns it" is only what the token says about itself.
+  assert.match(titles(scan(AT, facts({ powers: ["mint", "block"], ruled: "no" }), market(), [])), /careful: It says that nobody owns it/);
   const ruled = scan(AT, facts({ powers: ["mint", "block"], ruled: "yes" }), market(), []);
   assert.equal(ruled.verdict, "careful");
   assert.match(JSON.stringify(ruled), /make more units and block a wallet/);
@@ -168,6 +169,12 @@ test("letters that only look like a known ticker do not pass", () => {
     assert.equal(scan(AT, facts({ symbol }), market(), [real]).verdict, "danger", symbol);
   }
   assert.match(titles(scan(AT, facts({ symbol: "CHIPS", name: "Nvidia" }), market(), [known()])), /careful: It has the name of NVDA/);
-  assert.match(titles(scan(AT, facts({ symbol: "S\u0414LE" }), market(), [])), /careful: Its name mixes alphabets/);
+  assert.match(titles(scan(AT, facts({ symbol: "S\u0414LE" }), market(), [])), /careful: Its name has unusual letters/);
+  assert.match(titles(scan(AT, facts({ symbol: "TS\u029fA" }), market(), [])), /unusual letters/);
   assert.equal(scan(AT, facts({ symbol: "\u732b", name: "\u732b" }), market(), []).verdict, "clear");
+});
+
+test("many purchases and no sales are a warning, also when the test sale worked", () => {
+  assert.match(titles(scan(AT, facts(), market({ buys: 200, sells: 2 }), [])), /careful: Many buy it, almost nobody sells/);
+  assert.equal(scan(AT, facts(), market({ buys: 200, sells: 40 }), []).verdict, "clear");
 });

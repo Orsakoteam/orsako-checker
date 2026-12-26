@@ -69,6 +69,16 @@ const passOn = (token: Address): Hex => concat(["0x363d3d373d3d363d3d73", token,
  * trade a person starts every transaction while a contract calls the token.
  */
 export async function tryTrade(token: Address, pool: Address, client: Client): Promise<Trade | undefined> {
+  // Each way of trying has one detail that a trap could notice: replaced code at the pool, or a purchase started by the pool itself.
+  // So both are tried, and the worse answer counts.
+  const one = await tryOnce(token, pool, client, true);
+  if (!one?.works) return one;
+  const two = await tryOnce(token, pool, client, false);
+  if (!two?.works) return two;
+  return { works: true, buy: Math.max(one.buy, two.buy), sell: Math.max(one.sell, two.sell) };
+}
+
+async function tryOnce(token: Address, pool: Address, client: Client, standIn: boolean): Promise<Trade | undefined> {
   const stock = await client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [pool] });
   const bought = stock / BigInt(randomInt(8_000, 12_000)), sold = (bought * BigInt(randomInt(40, 60))) / 100n;
   if (sold === 0n) return undefined;
@@ -78,7 +88,7 @@ export async function tryTrade(token: Address, pool: Address, client: Client): P
   const later = (await client.getBlock()).timestamp + BigInt(randomInt(80_000, 100_000));
   const [first, second] = await client.simulateBlocks({
     blocks: [
-      { stateOverrides: [{ address: pool, code: passOn(token) }], calls: [{ account: buyer, to: pool, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [buyer, bought] }) }, balance(buyer)] },
+      { ...(standIn ? { stateOverrides: [{ address: pool, code: passOn(token) }] } : {}), calls: [{ ...(standIn ? { account: buyer, to: pool } : { account: pool, to: token }), data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [buyer, bought] }) }, balance(buyer)] },
       { blockOverrides: { time: later }, stateOverrides: [{ address: pool, code }], calls: [
         balance(pool),
         { account: buyer, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [PERMIT2, sold] }) },
@@ -123,7 +133,8 @@ export async function readFacts(token: Address, market: Market | undefined, clie
   const running = await readCode(token, code, client), roles = has(running.code, ROLES);
   const powers: Power[] = [...(running.changeable ? (["code"] as const) : []), ...(Object.keys(POWERS) as (keyof typeof POWERS)[]).filter((p) => POWERS[p].some((s) => has(running.code, s)))];
   const pools = (market?.pools ?? []).filter((p) => p.cash > 0), own = pools.map((p) => p.id).filter((id): id is Address => id.length === 42);
-  const pool = pools[0] && (pools[0].id.length === 42 ? (pools[0].id as Address) : V4_POOLS);
+  // Without a pool that holds money, any other pool still shows whether the token can be sold.
+  const best = pools[0] ?? market?.pools[0], pool = best && (best.id.length === 42 ? (best.id as Address) : V4_POOLS);
   // One after the other: the public node refuses many questions at once.
   const gone = owner.status === "success" && BURNED.some((b) => isAddressEqual(b, owner.result));
   const trade = pool && (await tryTrade(token, pool, client).catch(() => undefined));

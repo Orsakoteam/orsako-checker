@@ -11,14 +11,14 @@ const Pair = z.object({
   priceNative: z.string(),
   volume: z.object({ h24: z.number().optional() }).nullish(),
   liquidity: z.object({ quote: z.number().optional() }).nullish(),
-  txns: z.object({ h24: z.object({ sells: z.number() }).optional() }).nullish(),
+  txns: z.object({ h24: z.object({ buys: z.number().default(0), sells: z.number() }).optional() }).nullish(),
   pairCreatedAt: z.number().nullish(),
 });
 type PairData = z.infer<typeof Pair>;
 
 /** `cash` is what the pools hold besides the token itself: the money that sellers can get. */
 export type Pool = { id: string; cash: number };
-export type Market = { cash: number; /** Some pools pay in a token that we do not vouch for. They count for nothing. */ odd?: true; volume: number; /** Sales in the last day. */ sells: number; pools: Pool[]; since?: string; link: string };
+export type Market = { cash: number; /** Some pools pay in a token that we do not vouch for. They count for nothing. */ odd?: true; volume: number; /** Purchases and sales in the last day. */ buys: number; sells: number; pools: Pool[]; since?: string; link: string };
 export type Load = (url: string) => Promise<unknown>;
 
 const load: Load = async (url) => {
@@ -49,6 +49,7 @@ function toMarket(pairs: PairData[]): Market | undefined {
     cash: pools.reduce((sum, p) => sum + p.cash, 0),
     ...(real.length < pairs.length ? { odd: true as const } : {}),
     volume: real.reduce((sum, p) => sum + (p.volume?.h24 ?? 0), 0),
+    buys: real.reduce((sum, p) => sum + (p.txns?.h24?.buys ?? 0), 0),
     sells: real.reduce((sum, p) => sum + (p.txns?.h24?.sells ?? 0), 0),
     pools: pools.map(({ id, cash }) => ({ id, cash })),
     ...(born.length ? { since: new Date(Math.min(...born)).toISOString().slice(0, 10) } : {}),
