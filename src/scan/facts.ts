@@ -1,11 +1,10 @@
-import { decodeFunctionResult, encodeFunctionData, erc20Abi, isAddressEqual, keccak256, pad, parseAbi, parseAbiItem, slice, toBytes, toFunctionSelector, toHex, zeroAddress, type Address, type Hex } from "viem";
+import { randomBytes, randomInt } from "node:crypto";
+import { concat, decodeFunctionResult, encodeFunctionData, erc20Abi, isAddressEqual, keccak256, pad, parseAbi, parseAbiItem, slice, toBytes, toFunctionSelector, toHex, zeroAddress, type Address, type Hex } from "viem";
 import type { Client } from "../chain.ts";
 import type { Market } from "../coins/market.ts";
 
 /** Uniswap v4 keeps the tokens of all its pools in this one contract. */
 const V4_POOLS: Address = "0x8366a39CC670B4001A1121B8F6A443A643e40951";
-/** Plays the buyer in the simulation. Nobody owns this address, and nothing is sent to the chain. */
-const BUYER: Address = "0x00000000000000000000000000000000000f00d5";
 /** Apps sell through this contract, so the simulated sale does too. */
 const PERMIT2: Address = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
 const MULTICALL: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -16,6 +15,7 @@ const IMPLEMENTATION = slotOf("eip1967.proxy.implementation"), BEACON = slotOf("
 /** The public node answers one log request over at most this many blocks, about two weeks. */
 const LOG_BLOCKS = 9_900_000n;
 
+const permit2 = parseAbi(["function approve(address token, address spender, uint160 amount, uint48 expiration)", "function transferFrom(address from, address to, uint160 amount, address token)"]);
 const abi = parseAbi(["function owner() view returns (address)", "function implementation() view returns (address)"]);
 const moved = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 
@@ -34,8 +34,8 @@ export type Trade = { works: true; buy: number; sell: number } | { works: false;
 export type Facts = {
   name: string;
   symbol: string;
-  /** Whether somebody can still use the powers. */
-  ruled: boolean;
+  /** Whether somebody can still use the powers. "unknown" when the token does not say who its owner is. */
+  ruled: "yes" | "no" | "unknown";
   powers: Power[];
   /** Missing when there is no pool to try it with, or when the node did not answer. */
   trade?: Trade;
@@ -56,30 +56,40 @@ async function readCode(token: Address, code: Hex, client: Client): Promise<{ co
 }
 
 /** A token chooses its own name, so it gets no room for tricks: no hidden signs and no long texts. */
-const clean = (text: string, most: number) => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").trim().slice(0, most) || "No name";
+const clean = (text: string, most: number) => text.replace(/[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu, "").trim().slice(0, most) || "No name";
 
 const lost = (sent: bigint, arrived: bigint) => Math.max(0, 100 - Number((arrived * 10_000n) / sent) / 100);
 
-/** Moves a little out of the pool to a buyer, and a day later back in. That is what a purchase and a sale do to a token. */
+/** Stands in for the pool during the purchase: it passes every call on to the token, and reverts when the token does. */
+const passOn = (token: Address): Hex => concat(["0x363d3d373d3d363d3d73", token, "0x5af1602757600080fd5b00"]);
+
+/**
+ * Moves a little out of the pool to a buyer, and a day later back in. That is what a purchase and a sale do to a token.
+ * A trap must not notice that it is a test: the buyer, the amounts and the hour are new each time, and as in a real
+ * trade a person starts every transaction while a contract calls the token.
+ */
 export async function tryTrade(token: Address, pool: Address, client: Client): Promise<Trade | undefined> {
   const stock = await client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [pool] });
-  const bought = stock / 10_000n, sold = bought / 2n;
+  const bought = stock / BigInt(randomInt(8_000, 12_000)), sold = (bought * BigInt(randomInt(40, 60))) / 100n;
   if (sold === 0n) return undefined;
+  const buyer = toHex(randomBytes(20)), code = await client.getCode({ address: pool });
+  if (!code) return undefined;
   const balance = (who: Address) => ({ to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [who] }) });
-  const now = (await client.getBlock()).timestamp;
+  const later = (await client.getBlock()).timestamp + BigInt(randomInt(80_000, 100_000));
   const [first, second] = await client.simulateBlocks({
     blocks: [
-      { calls: [{ account: pool, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [BUYER, bought] }) }, balance(BUYER)] },
-      { blockOverrides: { time: now + 86_400n }, calls: [
+      { stateOverrides: [{ address: pool, code: passOn(token) }], calls: [{ account: buyer, to: pool, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [buyer, bought] }) }, balance(buyer)] },
+      { blockOverrides: { time: later }, stateOverrides: [{ address: pool, code }], calls: [
         balance(pool),
-        { account: BUYER, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [PERMIT2, sold] }) },
-        { account: PERMIT2, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "transferFrom", args: [BUYER, pool, sold] }) },
+        { account: buyer, to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [PERMIT2, sold] }) },
+        { account: buyer, to: PERMIT2, data: encodeFunctionData({ abi: permit2, functionName: "approve", args: [token, buyer, sold, Number(later) + 3600] }) },
+        { account: buyer, to: PERMIT2, data: encodeFunctionData({ abi: permit2, functionName: "transferFrom", args: [buyer, pool, sold, token] }) },
         balance(pool),
       ] },
     ],
   });
   const read = (data: Hex) => decodeFunctionResult({ abi: erc20Abi, functionName: "balanceOf", data });
-  const [buy, held] = first!.calls, [before, , sale, after] = second!.calls;
+  const [buy, held] = first!.calls, [before, , , sale, after] = second!.calls;
   const got = buy!.status === "success" ? read(held!.data) : 0n;
   if (got === 0n) return { works: false, side: "buy" };
   const back = sale!.status === "success" ? read(after!.data) - read(before!.data) : 0n;
@@ -115,11 +125,12 @@ export async function readFacts(token: Address, market: Market | undefined, clie
   const pools = (market?.pools ?? []).filter((p) => p.cash > 0), own = pools.map((p) => p.id).filter((id): id is Address => id.length === 42);
   const pool = pools[0] && (pools[0].id.length === 42 ? (pools[0].id as Address) : V4_POOLS);
   // One after the other: the public node refuses many questions at once.
+  const gone = owner.status === "success" && BURNED.some((b) => isAddressEqual(b, owner.result));
   const trade = pool && (await tryTrade(token, pool, client).catch(() => undefined));
   const topTen = await readTopTen(token, supply.result, own, client).catch(() => undefined);
   return {
     name: clean(name.status === "success" ? name.result : symbol.result, 60), symbol: clean(symbol.result, 24),
-    ruled: running.changeable || roles || (owner.status === "success" && !BURNED.some((b) => isAddressEqual(b, owner.result))),
+    ruled: running.changeable || roles || (owner.status === "success" && !gone) ? "yes" : gone ? "no" : "unknown",
     powers, ...(trade ? { trade } : {}), ...(topTen === undefined ? {} : { topTen }),
   };
 }

@@ -22,8 +22,11 @@ const pct = (n: number) => `${n.toFixed(n < 10 ? 1 : 0)}%`;
 const CAN: Record<Power, string> = { code: "replace the token's code", mint: "make more units", pause: "stop all transfers", block: "block a wallet", fee: "change the fee" };
 const listed = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 
-/** Tickers look alike on purpose, so spaces, signs and upper case do not count. */
-const plain = (symbol: string) => symbol.normalize("NFKC").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** Cyrillic and Greek capitals that look like Latin ones, and the Latin letter each one passes for. */
+const TWINS = new Map([..."АВЕКМНОРСТУХІЈЅԚԜҮΑΒΕΖΗΙΚΜΝΟΡΤΥΧ0"].map((letter, i) => [letter, "ABEKMHOPCTYXIJSQWYABEZHIKMNOPTYXO"[i]!]));
+/** Tickers look alike on purpose, so spaces, signs, accents, upper case and foreign twins of a letter do not count. */
+const plain = (text: string) => [...text.normalize("NFKD").toUpperCase().replace(/[^\p{L}\p{N}]|\p{Default_Ignorable_Code_Point}/gu, "")].map((c) => TWINS.get(c) ?? c).join("");
+const mixed = (text: string) => /\p{Script=Latin}/u.test(text) && /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Lisu}]/u.test(text);
 
 function whoItIs(address: string, f: Facts, known: Known[]): { finding?: Finding; me?: Known } {
   const me = known.find((k) => k.address.toLowerCase() === address.toLowerCase());
@@ -31,10 +34,14 @@ function whoItIs(address: string, f: Facts, known: Known[]): { finding?: Finding
   const same = known.filter((k) => plain(k.symbol) === plain(f.symbol)), stock = same.find((k) => k.kind === "stock" || k.kind === "fund" || k.kind === "dollar"), coin = same.find((k) => k.asset);
   if (stock) return { finding: { level: "bad", title: `This is not the real ${stock.symbol}`, text: `The real one has the address ${stock.address}.` } };
   if (coin) return { finding: { level: "careful", title: `Another ${coin.symbol} is better known`, text: `${coin.name} has the address ${coin.address}. Make sure you want this one.` } };
+  const namesake = known.find((k) => k.kind !== "coin" && plain(k.name) === plain(f.name));
+  if (namesake) return { finding: { level: "careful", title: `It has the name of ${namesake.symbol}`, text: `The real ${namesake.symbol} has the address ${namesake.address}.` } };
+  if (mixed(f.symbol) || mixed(f.name)) return { finding: { level: "careful", title: "Its name mixes alphabets", text: "Some letters only look like the usual ones. That is a way to pass for another token." } };
   return {};
 }
 
 function moneyIn(m: Market | undefined): Finding[] {
+  if (m && m.cash < 1 && m.odd) return [{ level: "careful", title: "Its pools pay in a token that we do not know", text: "Sellers get no ETH, dollars or stock tokens from them. What you get back may be worth nothing." }];
   if (!m || m.cash < 1) return [{ level: "bad", title: "Nobody could buy it from you", text: "We found no pool with money in it, so there is nothing to sell into." }];
   const out: Finding[] = [];
   if (m.volume >= FAKE_VOLUME && m.volume > m.cash * FAKE_TURNOVER) out.push({ level: "bad", title: "The trading looks made up", text: `${usd(m.volume)} was traded in a day, but its pools hold only ${usd(m.cash)}.` });
@@ -58,10 +65,11 @@ function sale(f: Facts, sells: number): Finding {
 }
 
 function rulers(f: Facts, me: Known | undefined): Finding {
-  if (!f.powers.length || !f.ruled) return { level: "good", title: "We found no owner powers", text: "We looked for ways to change the code, make units, stop transfers, block wallets or change fees. Unusual ones can be missed." };
+  if (!f.powers.length || f.ruled === "no") return { level: "good", title: "We found no owner powers", text: "We looked for ways to change the code, make units, stop transfers, block wallets or change fees. Unusual ones can be missed." };
   const text = `It can ${listed(f.powers.map((p) => CAN[p]))}.`;
   // An issuer needs these powers. They are worth knowing, but they do not point to a scam.
   if (me && me.kind !== "coin") return { level: "note", title: "The issuer keeps control", text };
+  if (f.ruled === "unknown") return { level: "careful", title: "We cannot tell who controls it", text: `Its code can ${listed(f.powers.map((p) => CAN[p]))}, and it does not say who may do that.` };
   return { level: "careful", title: "Somebody still has power over it", text };
 }
 

@@ -10,8 +10,9 @@ import { readBiggest, readMarket, type Market } from "../src/coins/market.ts";
 import type { Facts } from "../src/scan/facts.ts";
 import { scan, type Known } from "../src/scan/scan.ts";
 
+const WETH = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
 const AT = "0x00000000000000000000000000000000000000aa", REAL = "0x00000000000000000000000000000000000000bb";
-const facts = (more: Partial<Facts> = {}): Facts => ({ name: "Cat", symbol: "CAT", ruled: false, powers: [], trade: { works: true, buy: 0, sell: 0 }, ...more });
+const facts = (more: Partial<Facts> = {}): Facts => ({ name: "Cat", symbol: "CAT", ruled: "no", powers: [], trade: { works: true, buy: 0, sell: 0 }, ...more });
 const market = (more: Partial<Market> = {}): Market => ({ cash: 50_000, volume: 20_000, sells: 40, pools: [{ id: AT, cash: 50_000 }], link: "https://dexscreener.com/robinhood/x", ...more });
 const known = (more: Partial<Known> = {}): Known => ({ address: REAL, symbol: "NVDA", name: "NVIDIA", kind: "stock", asset: "stock:1", ...more });
 const titles = (s: ReturnType<typeof scan>) => s.findings.map((f) => `${f.level}: ${f.title}`).join("\n");
@@ -61,14 +62,14 @@ test("trade that the pools cannot explain is called out", () => {
 });
 
 test("powers count only while somebody can use them, and an issuer's powers are a note", () => {
-  assert.equal(scan(AT, facts({ powers: ["mint", "block"], ruled: false }), market(), []).verdict, "clear");
-  const ruled = scan(AT, facts({ powers: ["mint", "block"], ruled: true }), market(), []);
+  assert.equal(scan(AT, facts({ powers: ["mint", "block"], ruled: "no" }), market(), []).verdict, "clear");
+  const ruled = scan(AT, facts({ powers: ["mint", "block"], ruled: "yes" }), market(), []);
   assert.equal(ruled.verdict, "careful");
   assert.match(JSON.stringify(ruled), /make more units and block a wallet/);
-  assert.equal(scan(REAL, facts({ symbol: "NVDA", powers: ["code"], ruled: true }), market(), [known()]).verdict, "clear");
+  assert.equal(scan(REAL, facts({ symbol: "NVDA", powers: ["code"], ruled: "yes" }), market(), [known()]).verdict, "clear");
 });
 
-const pair = (more: object = {}) => ({ pairAddress: "0xPOOL", url: "https://dexscreener.com/robinhood/0xpool", baseToken: { address: AT }, quoteToken: { symbol: "WETH" }, priceUsd: "2", priceNative: "0.001", volume: { h24: 10 }, liquidity: { quote: 3 }, txns: { h24: { sells: 4 } }, pairCreatedAt: Date.UTC(2026, 6, 1), ...more });
+const pair = (more: object = {}) => ({ pairAddress: "0xPOOL", url: "https://dexscreener.com/robinhood/0xpool", baseToken: { address: AT }, quoteToken: { address: WETH }, priceUsd: "2", priceNative: "0.001", volume: { h24: 10 }, liquidity: { quote: 3 }, txns: { h24: { sells: 4 } }, pairCreatedAt: Date.UTC(2026, 6, 1), ...more });
 
 test("pool money counts only what sellers can get", async () => {
   // Three WETH at 2,000 dollars each. The token's own side is not in the sum.
@@ -143,4 +144,30 @@ test("a contract cannot send our server to a web address", async () => {
     trap.close();
     node.close();
   }
+});
+
+test("powers with an owner we cannot name are never called gone", () => {
+  const found = scan(AT, facts({ powers: ["mint"], ruled: "unknown" }), market(), []);
+  assert.equal(found.verdict, "careful");
+  assert.match(titles(found), /We cannot tell who controls it/);
+  assert.equal(scan(AT, facts({ ruled: "unknown" }), market(), []).verdict, "clear");
+});
+
+test("a pool filled with an unknown token is not money", async () => {
+  const fake = pair({ quoteToken: { address: REAL }, liquidity: { quote: 1e9 }, volume: { h24: 9e9 } });
+  const only = await readMarket(AT, async () => [fake]);
+  assert.deepEqual([only?.cash, only?.volume, only?.sells, only?.odd], [0, 0, 0, true]);
+  assert.match(titles(scan(AT, facts(), only, [])), /careful: Its pools pay in a token that we do not know/);
+  assert.equal((await readMarket(AT, async () => [fake, pair()]))?.cash, 6000);
+});
+
+test("letters that only look like a known ticker do not pass", () => {
+  // The second letter is a Cyrillic V, the third has an accent, the fourth hides an empty Hangul letter.
+  for (const symbol of ["N\u0412DA", "NVD\u00c1", "NVDA\u3164"]) {
+    const real = known(symbol.includes("\u0412") ? { symbol: "NBDA" } : {});
+    assert.equal(scan(AT, facts({ symbol }), market(), [real]).verdict, "danger", symbol);
+  }
+  assert.match(titles(scan(AT, facts({ symbol: "CHIPS", name: "Nvidia" }), market(), [known()])), /careful: It has the name of NVDA/);
+  assert.match(titles(scan(AT, facts({ symbol: "S\u0414LE" }), market(), [])), /careful: Its name mixes alphabets/);
+  assert.equal(scan(AT, facts({ symbol: "\u732b", name: "\u732b" }), market(), []).verdict, "clear");
 });
