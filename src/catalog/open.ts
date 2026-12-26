@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import type { Reason } from "../reasons/types.ts";
+import { keptCoins } from "../coins/kept.ts";
 import { makeCatalog, type Company, type Robinhood } from "./catalog.ts";
 import { keptPrices } from "../gpu/kept.ts";
 import { politeGet } from "./get.ts";
@@ -36,6 +37,7 @@ export function openCatalog() {
     robinhood: robinhoodList(),
     akash: politeGet(300, 2),
     gpuPrices: keptPrices,
+    coins: keptCoins,
     preferredTags: new Set(reasons.flatMap((r) => (r.evidence.source === "sec" ? [r.evidence.tag] : []))),
     tracked: reasons.flatMap((r) => (r.evidence.source === "llama" ? [{ ticker: r.asset, slug: r.evidence.slug, name: r.evidence.name }] : [])),
   });

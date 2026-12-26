@@ -99,7 +99,7 @@ export function setUpNotify(wanted: () => Wanted) {
     if (address) await post("/api/notify/off", { address }).catch(() => undefined);
   }
 
-  flip.addEventListener("click", async () => {
+  async function turn(): Promise<void> {
     if (busy) return;
     busy = true;
     draw();
@@ -117,7 +117,8 @@ export function setUpNotify(wanted: () => Wanted) {
     }
     busy = false;
     draw();
-  });
+  }
+  flip.addEventListener("click", () => void turn());
 
   async function look(): Promise<void> {
     if (!able || Notification.permission !== "granted") return;
@@ -138,6 +139,10 @@ export function setUpNotify(wanted: () => Wanted) {
   return {
     /** Call this once the numbers are there. Without it, nothing is sent. */
     start: () => void look().catch(() => undefined),
+    state: (): "on" | "off" | "unable" => (on ? "on" : able && Notification.permission !== "denied" ? "off" : "unable"),
+    async turnOn(): Promise<void> {
+      if (!on) await turn();
+    },
     /** Call this after every change of the kept reasons. */
     update() {
       draw();

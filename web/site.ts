@@ -124,6 +124,8 @@ function setUpHero(stage: HTMLElement, data: Data) {
 
   /** Anything else that was searched. The server is asked only for the numbers of that asset. */
   async function look(a: Asset) {
+    // The app explains what the pool money of a coin means.
+    if (kindOf(a.id) === "coin") return location.assign(`/app#asset=${a.id}`);
     const mine = ++turn, kind = FIRST[kindOf(a.id)];
     box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
     const known = data.sources.find((s) => catalogId(s.evidence) === `${a.id}|revenue`);

@@ -15,7 +15,12 @@ import { makeClient } from "../src/chain.ts";
 import { makeHolders } from "../src/token/holder.ts";
 import { payTo, paymentsTo } from "../src/token/payment.ts";
 import { readToken } from "../src/token/settings.ts";
-import { politeGet } from "../src/catalog/get.ts";
+import { politeGet, remember } from "../src/catalog/get.ts";
+import { keptCoins } from "../src/coins/kept.ts";
+import { readMarket } from "../src/coins/market.ts";
+import { lastDrop } from "../src/reasons/judge.ts";
+import { readFacts } from "../src/scan/facts.ts";
+import { scan } from "../src/scan/scan.ts";
 import { readChain, readHoldings, readPrices } from "../src/wallet/holdings.ts";
 import { readTokens } from "../src/wallet/tokens.ts";
 
@@ -65,7 +70,7 @@ const notifyKey = process.env["NOTIFY_KEY"], followers = at("chat-state/notify.j
 const follow = notifyKey ? makeFollow({
   sender: makeSender(notifyKey, "https://orsako.com"),
   newest: async (id) => {
-    const end = (await source(id)).periods.at(-1)?.end;
+    const { periods } = await source(id), end = id.startsWith("coin:") ? lastDrop(periods) : periods.at(-1)?.end;
     if (!end) throw new Error("no numbers");
     return end;
   },
@@ -134,7 +139,24 @@ function board() {
   }) };
 }
 
-const onChain = readChain(makeClient(), readTokens().tokens), prices = readPrices(politeGet(50, 8));
+const client = makeClient(), tokens = readTokens().tokens;
+const onChain = readChain(client, tokens), prices = readPrices(politeGet(50, 8));
+
+/** One token at a time, because the public node refuses many questions at once. */
+const scanClient = makeClient(undefined, true);
+let scanning: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(run: () => Promise<T>): Promise<T> => {
+  const mine = scanning.then(run);
+  scanning = mine.catch(() => undefined);
+  return mine;
+};
+/** The same token is often asked for many times in a row. */
+const scans = remember(300, 5 * 60_000, async (address) => {
+  const at = address as `0x${string}`, market = await readMarket(at), facts = await inTurn(() => readFacts(at, market, scanClient));
+  if (!facts) return undefined;
+  const found = scan(at, facts, market, tokens);
+  return !found.asset && keptCoins().coins[at] ? { ...found, asset: `coin:${at}` } : found;
+});
 
 catalog.size().catch(() => console.error("DefiLlama did not answer. Crypto will be tried again."));
 makeChatServer({
@@ -145,7 +167,11 @@ makeChatServer({
   ...holders(),
   ...board(),
   source,
-  wallet: (address) => readHoldings(address, onChain, prices),
+  wallet: async (address) => {
+    const found = await readHoldings(address, onChain, prices), { coins } = keptCoins();
+    return { ...found, holdings: found.holdings.map((h) => (h.kind === "coin" && !h.asset && coins[h.address] ? { ...h, asset: `coin:${h.address}` } : h)) };
+  },
+  scan: (address) => scans(address.toLowerCase()),
   ...(follow ? { follow } : {}),
   report: (said) => {
     // Nobody may fill our disk with reports.

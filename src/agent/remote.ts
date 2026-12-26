@@ -22,7 +22,7 @@ const asset = z.string().min(1).max(80).describe("Ticker such as TSLA or UNI, a 
 const measure = z.enum(MEASURES).describe(
   "Stocks, per quarter, or per year for most foreign companies: revenue, netIncome, operatingIncome, grossProfit, operatingCashFlow, infrastructureSpending, research, buybacks. Crypto, per month: revenue (what the project itself earns; use it for earning, income, sales or revenue), fees (everything users pay, most of which can go to lenders or traders; use it only when the reason says fees or usage), holdersRevenue (the part paid to token holders). GPUs, per week on the open network Akash: gpusRented (how many are rented, a sign of demand for AI computing), rentPrice (dollars an hour, not for all GPUs together)",
 );
-const kind = z.enum(["stock", "crypto", "gpu"]).optional().describe("Send it when you know it, because some tickers belong to both a company and a token");
+const kind = z.enum(["stock", "crypto", "gpu", "coin"]).optional().describe("Send it when you know it, because some tickers belong to both a company and a token");
 const Reason = z.object({
   asset,
   kind,

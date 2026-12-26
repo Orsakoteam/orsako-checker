@@ -5,7 +5,7 @@ import { fetchDailyRevenue, toMonths } from "./llama.ts";
 import { fetchFacts, toPeriods, toQuarters } from "./sec.ts";
 import type { Evidence, Period } from "./types.ts";
 
-export const sourceId = (e: Evidence) => (e.source === "sec" ? `sec:${e.cik}:${e.tag}` : e.source === "llama" ? `llama:${e.slug}` : e.source === "akash" ? `akash:${e.gpu}:${e.unit}` : `twse:${e.code}`);
+export const sourceId = (e: Evidence) => (e.source === "sec" ? `sec:${e.cik}:${e.tag}` : e.source === "llama" ? `llama:${e.slug}` : e.source === "akash" ? `akash:${e.gpu}:${e.unit}` : e.source === "pool" ? `pool:${e.token}` : `twse:${e.code}`);
 
 const akash = politeGet(300, 2);
 /** GPU weeks from Akash: prices as we kept them day by day, rentals from its own history. */

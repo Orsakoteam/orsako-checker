@@ -24,15 +24,16 @@ export const MEASURES = {
   stock: { revenue: "revenue", netIncome: "net income", operatingIncome: "operating income", grossProfit: "gross profit", operatingCashFlow: "operating cash flow", infrastructureSpending: "infrastructure spending", research: "research spending", buybacks: "share buybacks" },
   crypto: { revenue: "revenue", fees: "fees paid by users", holdersRevenue: "revenue paid to token holders" },
   gpu: { gpusRented: "GPUs rented on Akash", rentPrice: "rent on Akash" },
+  coin: { poolMoney: "pool money" },
 } as const;
 
 export type Kind = keyof typeof MEASURES;
-export const kindOf = (id: string): Kind => (id.startsWith("crypto:") ? "crypto" : id.startsWith("gpu:") ? "gpu" : "stock");
+export const kindOf = (id: string): Kind => (id.startsWith("crypto:") ? "crypto" : id.startsWith("gpu:") ? "gpu" : id.startsWith("coin:") ? "coin" : "stock");
 
 /** The same id the server uses for these numbers, so the page can tell what it already has. */
 export function catalogId(e: Evidence): string | undefined {
-  const kind = e.source === "llama" ? "crypto" : e.source === "akash" ? "gpu" : "stock", key = Object.entries(MEASURES[kind]).find(([, name]) => name === e.measure)?.[0];
-  return key && e.source !== "twse" ? `${e.source === "llama" ? `crypto:${e.slug}` : e.source === "akash" ? `gpu:${e.gpu}` : `stock:${e.cik}`}|${key}` : undefined;
+  const kind = e.source === "llama" ? "crypto" : e.source === "akash" ? "gpu" : e.source === "pool" ? "coin" : "stock", key = Object.entries(MEASURES[kind]).find(([, name]) => name === e.measure)?.[0];
+  return key && e.source !== "twse" ? `${e.source === "llama" ? `crypto:${e.slug}` : e.source === "akash" ? `gpu:${e.gpu}` : e.source === "pool" ? `coin:${e.token}` : `stock:${e.cik}`}|${key}` : undefined;
 }
 
 /** The first of these that can be judged. Bitcoin has no revenue of its own, for example, but people pay fees to use it. */
@@ -41,11 +42,11 @@ export const readable = (list: Source[]) => list.find((s) => s.periods.at(-1)?.g
 export const about = (e: Evidence) => (e.source === "akash" && e.gpu === "all" ? e.measure : `${e.name} ${e.measure}`);
 /** Nobody keeps a GPU in a portfolio, but people do depend on what it costs. */
 export const holds = (assetId: string) => (kindOf(assetId) === "gpu" ? "I count on" : "I hold");
-export const KIND_NAME: Record<Kind, string> = { stock: "Stock", crypto: "Crypto", gpu: "GPU" };
-export const FIRST: Record<Kind, string[]> = { stock: ["revenue", "netIncome"], crypto: ["revenue", "fees"], gpu: ["gpusRented"] };
+export const KIND_NAME: Record<Kind, string> = { stock: "Stock", crypto: "Crypto", gpu: "GPU", coin: "Coin" };
+export const FIRST: Record<Kind, string[]> = { stock: ["revenue", "netIncome"], crypto: ["revenue", "fees"], gpu: ["gpusRented"], coin: ["poolMoney"] };
 /** What a number is compared with, said below the rope. */
 export const comparedWith = (e: Evidence) =>
-  e.source === "akash" ? "Compared with the average of the 13 weeks before." : e.source === "twse" ? "Compared with the same month a year earlier." : e.source === "llama" ? "Compared with the average of the three months before." : `Compared with the ${per(e) === "year" ? "year before" : "same quarter a year earlier"}.`;
+  e.source === "akash" ? "Compared with the average of the 13 weeks before." : e.source === "pool" ? "Compared with the average of the 30 days before." : e.source === "twse" ? "Compared with the same month a year earlier." : e.source === "llama" ? "Compared with the average of the three months before." : `Compared with the ${per(e) === "year" ? "year before" : "same quarter a year earlier"}.`;
 
 /** "revenue keeps growing", but "fees paid by users keep growing". */
 export const says = (measure: string, one: string, more: string) => `${measure} ${/^(fees|share buybacks|GPUs)/.test(measure) ? more : one}`;
@@ -71,15 +72,25 @@ export function makeReason(ticker: string, evidence: Evidence, how: Rule, n: num
   };
 }
 
-export const unitOf = (rule: Rule, amount: number, s: Source | undefined) => (rule !== "usd" || s?.evidence.source === "akash" ? 1 : amount >= 1e9 ? 1e9 : 1e6);
+export const unitOf = (rule: Rule, amount: number, s: Source | undefined) => (rule !== "usd" || s?.evidence.source === "akash" ? 1 : s?.evidence.source === "pool" && amount < 1e6 ? 1e3 : amount >= 1e9 ? 1e9 : 1e6);
 
 /** Starts with a limit that means something for this number: growth, or half of the newest amount. */
 export function firstLimit(s: Source, rule: Rule): number {
   if (rule !== "usd") return rule === "fall" ? 10 : 0;
   const last = s.periods.at(-1)?.usd;
   if (s.evidence.source === "akash") return Number(((last ?? 2) * 0.75).toPrecision(2));
-  const half = (last ?? 0) / 2, step = half > 0 ? 10 ** Math.floor(Math.log10(half)) : 1e6;
+  return halfOf(last ?? 0);
+}
+function halfOf(n: number): number {
+  const half = n / 2, step = half > 0 ? 10 ** Math.floor(Math.log10(half)) : 1e6;
   return half > 0 ? Math.max(Math.round(half / step) * step, 1) : 1e6;
+}
+
+/** Where a check starts: it keeps earning more. A coin earns nothing, so there the money in its pools has to stay. */
+export function firstRule(s: Source): { rule: Rule; amount: number } {
+  if (s.evidence.source !== "pool") return { rule: "grow", amount: 0 };
+  // The first week has nothing to compare with, but an amount can be checked from the first day.
+  return s.periods.at(-1)?.growthPct === undefined ? { rule: "usd", amount: halfOf(Math.max(...s.periods.map((p) => p.usd))) } : { rule: "fall", amount: 50 };
 }
 
 /** Turns the numbers known on a day into pegs, a limit and a tag. */

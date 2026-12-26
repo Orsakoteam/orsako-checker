@@ -8,6 +8,7 @@ import type { State } from "../gpu/state.ts";
 import { MOST_IDS, type Follow } from "../notify/follow.ts";
 import { isPushAddress } from "../notify/push.ts";
 import { HolderError, type Holders } from "../token/holder.ts";
+import type { Scan } from "../scan/scan.ts";
 import type { Holdings } from "../wallet/holdings.ts";
 import { HOLDER_MODELS, MODELS, PRIVATE, type Model } from "./models.ts";
 
@@ -32,6 +33,8 @@ export type Options = {
   board?: Requests;
   /** What a wallet holds. The address is used for this one answer and kept nowhere. */
   wallet?: (address: string) => Promise<Holdings>;
+  /** Whether a token can be sold, and what speaks against it. Undefined when the address is not a token. */
+  scan?: (address: string) => Promise<Scan | undefined>;
   /** What $ORS holders get, once the token exists. */
   holders?: { who: Holders; messages: number; dailyUsd: number };
   loadSpend: () => Spend | undefined;
@@ -49,7 +52,7 @@ const Body = z.object({
 }).refine((b) => b.messages.at(-1)!.role === "user");
 
 /** Only which numbers are needed. The page never sends the reason or its limit. */
-const Id = z.string().regex(/^(stock|crypto|gpu):[^|]{1,80}\|[A-Za-z]{1,40}$/);
+const Id = z.string().regex(/^(stock|crypto|gpu|coin):[^|]{1,80}\|[A-Za-z]{1,40}$/);
 const Reported = z.object({ model: z.string().max(100), question: z.string().max(2000), answer: z.string().min(1).max(8000) });
 const Ids = z.object({ ids: z.array(Id).min(1).max(30) });
 /** The address of a browser at its maker's message service, and the newest period it has seen of each number. */
@@ -88,6 +91,7 @@ export function makeChatServer(o: Options) {
   let spend: Spend = o.loadSpend() ?? { day: today(), usd: 0 };
   const reserved = { usd: 0, held: 0 };
   let active = 0, secret = randomBytes(32);
+  let scans = new Map<string, number>();
   let visits = new Map<string, number>(), reads = new Map<string, number>(), wakes = new Map<string, number>(), quotes = new Map<string, number>(), asks = new Map<string, number>(), looks = new Map<string, number>(), signs = new Map<string, number>(), follows = new Map<string, number>(), reports = new Map<string, number>(), wallets = new Map<string, number>();
 
   function newDay() {
@@ -102,6 +106,7 @@ export function makeChatServer(o: Options) {
     follows = new Map();
     reports = new Map();
     wallets = new Map();
+    scans = new Map();
     signs = new Map();
     secret = randomBytes(32);
   }
@@ -155,7 +160,7 @@ export function makeChatServer(o: Options) {
       const notify = req.url === "/api/notify" || req.url === "/api/notify/off";
       const order = /^\/api\/rent\/(quote|pay|look|stop)$/.exec(req.url ?? "")?.[1];
       const holder = (req.url === "/api/holder" || req.url === "/api/holder/text") && o.holders;
-      if (!order && !(board && o.board) && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && !(req.url === "/api/wallet" && o.wallet) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
+      if (!order && !(board && o.board) && !holder && !(notify && o.follow) && !(req.url === "/api/report" && o.report) && !(req.url === "/api/wallet" && o.wallet) && !(req.url === "/api/scan" && o.scan) && req.url !== "/api/chat" && req.url !== "/api/numbers" && req.url !== "/api/private") throw new Refusal(404, "Not found.");
       if (req.method !== "POST") throw new Refusal(405, "Not allowed.");
       // Stops other websites from spending our budget through their visitors.
       if (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers["content-type"]?.startsWith("application/json")) throw new Refusal(403, "Use the chat on our page.");
@@ -203,6 +208,17 @@ export function makeChatServer(o: Options) {
         countVisitor(req, reports, 20, "You have reported enough answers today. It resets at 00:00 UTC.");
         o.report(said.data);
         return void send(200, {});
+      }
+      if (req.url === "/api/scan" && o.scan) {
+        const asked = Wallet.safeParse(raw);
+        if (!asked.success) throw new Refusal(400, "That is not a token address. It starts with 0x and has 42 characters.");
+        newDay();
+        countVisitor(req, scans, 60, "You have checked enough tokens today. It resets at 00:00 UTC.");
+        const found = await o.scan(asked.data.address).catch(() => {
+          throw new Refusal(502, "Robinhood Chain or the market list did not answer. Try again in a minute.");
+        });
+        if (!found) throw new Refusal(404, "There is no token at this address on Robinhood Chain.");
+        return void send(200, found);
       }
       if (req.url === "/api/wallet" && o.wallet) {
         const asked = Wallet.safeParse(raw);

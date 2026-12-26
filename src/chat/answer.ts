@@ -22,7 +22,7 @@ const Message = z.looseObject({
 });
 export type Complete = (request: { messages: unknown[]; tools: unknown[]; tool_choice: "auto" | "none" }) => Promise<unknown>;
 
-const about = { asset: z.string().min(1).max(80), kind: z.enum(["stock", "crypto", "gpu"]), measure: z.enum(MEASURES) };
+const about = { asset: z.string().min(1).max(80), kind: z.enum(["stock", "crypto", "gpu", "coin"]), measure: z.enum(MEASURES) };
 const Rule = z.object({ ...about, held: z.string().nullish(), metric: z.enum(["growthPct", "usd"]), above: z.number().min(-1e15).max(1e15) });
 const Formula = z.object({ ...about, label: z.string().min(1).max(80), formula: z.string(), unit: z.enum(["usd", "percent", "ratio", "yesno"]) });
 const Find = z.object({ query: z.string().min(1).max(80) });
@@ -32,7 +32,7 @@ const tool = (name: string, description: string, properties: object, required: s
   ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
 const what = {
   asset: { type: "string", description: "Whose numbers to use: a ticker such as TSLA or UNI, a GPU such as H100, GPU for all of them, or an id from find_asset" },
-  kind: { type: "string", enum: ["stock", "crypto", "gpu"], description: "Some tickers belong to both a company and a token" },
+  kind: { type: "string", enum: ["stock", "crypto", "gpu", "coin"], description: "Some tickers belong to both a company and a token. A coin is one on Robinhood Chain without revenue, asked for by its 0x address, and its only measure is poolMoney" },
   measure: { type: "string", enum: MEASURES, description: "Stocks: revenue, netIncome, operatingIncome, grossProfit, operatingCashFlow, infrastructureSpending, research, buybacks. Crypto: revenue (what the project itself earns; use it for earning, income, sales or revenue), fees (everything users pay, most of which can go to lenders or traders; use it only when the reason says fees or usage), holdersRevenue (the part paid to token holders). GPUs, per week on the open network Akash: gpusRented (how many are rented, a sign of demand for AI computing), rentPrice (dollars an hour, not for all GPUs together)" },
 };
 const TOOLS = [

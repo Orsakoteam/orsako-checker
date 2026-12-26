@@ -9,7 +9,7 @@
   <p>Start</p>
   <a href="#what">What Orsako is</a><a href="#first">Your first check</a><a href="#answers">The four answers</a><a href="#write">Writing a good reason</a><a href="#numbers">The numbers we use</a>
   <p>In the app</p>
-  <a href="#keep">Keep a reason</a><a href="#holdings">Check my wallet</a><a href="#ask">Ask AI</a><a href="#rent">Rent a GPU</a><a href="#wallet">Connect a wallet</a><a href="#ors">The $ORS token</a>
+  <a href="#keep">Keep a reason</a><a href="#holdings">Check my wallet</a><a href="#token-check">Check a token</a><a href="#ask">Ask AI</a><a href="#rent">Rent a GPU</a><a href="#wallet">Connect a wallet</a><a href="#ors">The $ORS token</a>
   <p>For agents and bots</p>
   <a href="#agent">Connect your AI agent</a><a href="#tools">The five tools</a><a href="#script">Use a script</a><a href="#board">Read the board</a><a href="#code">Read our code</a>
   <p>Good to know</p>
@@ -26,6 +26,7 @@
 <table><thead><tr><th>You want to</th><th>Use</th><th>You need</th></tr></thead><tbody>
 <tr><td>Check a reason yourself</td><td><a href="#first">The app</a></td><td>A browser</td></tr>
 <tr><td>Check everything a wallet holds</td><td><a href="#holdings">Check my wallet</a></td><td>A wallet address</td></tr>
+<tr><td>See whether a token is a trap before you buy it</td><td><a href="#token-check">Check a token</a></td><td>The token's address</td></tr>
 <tr><td>Ask in your own words</td><td><a href="#ask">Ask AI</a></td><td>A browser</td></tr>
 <tr><td>Let your AI check before it buys</td><td><a href="#agent">Your own AI app</a></td><td>An app that accepts MCP servers, such as {{applist}}</td></tr>
 <tr><td>Stop a bot on a broken reason</td><td><a href="#script">A script</a></td><td>Node or Python</td></tr>
@@ -91,15 +92,28 @@
 </section>
 
 <section id="holdings"><h2>Check my wallet</h2>
-<p>Open <a href="/app#wallet">Check my wallet</a> and paste a wallet address, or use the wallet you connected. We look up its stock tokens and coins on Robinhood Chain and check one reason for each of them: it keeps earning more. You sign nothing.</p>
+<p>Open <a href="/app#wallet">Check my wallet</a> and paste a wallet address, or use the wallet you connected. We look up its stock tokens and coins on Robinhood Chain and check one reason for each of them. For a stock or a crypto project it is that it keeps earning more. For a coin that earns nothing, it is that the money stays in its pools. You sign nothing.</p>
 <ul>
-<li>Alive means that the newest number grew. Weakened means that it missed once. Dead means that it missed twice in a row.</li>
-<li>Stocks are compared with a year earlier. Coins are compared with their own average of the three months before.</li>
+<li>Alive means that the reason held at the newest number. Weakened means that it missed once. Dead means that it missed twice in a row.</li>
+<li>Stocks are compared with a year earlier. Crypto projects are compared with their own average of the three months before.</li>
+<li>Pool money is what a coin's pools hold besides the coin itself, so it is what sellers can get. We read it once a day. A reason fails on a day when it is less than half of its average for the 30 days before. In the first week there is no such average, so we use half of the highest day we have seen.</li>
+<li>Press “Watch this wallet” to have us look again when you open Orsako and show what changed. Only your browser remembers the address. You can also turn on messages. For a coin, you get one when its status changes or when a quarter of its pool money is gone.</li>
 <li>Keep one reason, or all of them, and the app watches them from that day. Use “Change the reason” when you hold something for another reason.</li>
-<li>Funds, dollar tokens and most small coins have no revenue that we can read. They are listed apart and not judged.</li>
+<li>Funds and dollar tokens have no revenue of their own. Coins that never had $5,000 in a pool are not followed. Both are listed apart and not judged.</li>
 <li>A stock token only counts when it runs Robinhood's contract code and was created by an address that Robinhood's registry allows. A copy with the same name is left out.</li>
 <li>Shares in a normal Robinhood account are not on the chain, so we cannot see them.</li>
 </ul></section>
+
+<section id="token-check"><h2>Check a token</h2>
+<p>Open <a href="/app#scan">Check a token</a> and paste the address of a token on Robinhood Chain before you buy it. You connect no wallet and nothing is bought.</p>
+<ul>
+<li><b>Can it be sold?</b> In a simulation we take a little from its pool, and sell it back a day later. A token that blocks the sale, or keeps a part of it, shows up here.</li>
+<li><b>Is it a copy?</b> A token with the ticker of a Robinhood stock token but another address is not the real one.</li>
+<li><b>Is there money in it?</b> We count only what sellers can get from its pools, not the token's own units. Large trading in an almost empty pool is pointed out.</li>
+<li><b>Who has power over it?</b> We look for ways to change the code, make more units, stop transfers, block a wallet or change the fee, and whether somebody can still use them.</li>
+<li><b>Who holds it?</b> For tokens younger than about two weeks we add up every transfer and show what the ten biggest addresses hold.</li>
+</ul>
+<p>The answer is Danger, Careful, No trouble found, or Cannot tell. No trouble found does not mean safe. A trap can be switched on later, unusual tricks can be missed, and some tokens only move through their own contract, which we cannot try. The rule is the same for every token, including ours.</p></section>
 
 <section id="ask"><h2>Ask AI</h2>
 <p>Use this when you do not know which number to look at. Open <a href="/app#ask-ai">Ask AI</a>, choose who answers, and write your reason like you would tell a friend, in any language.</p>

@@ -32,6 +32,7 @@
     <a class="extra" href="#ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask AI</span></a>
     <a class="extra" href="#public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><span>Public reasons</span></a>
     <a class="extra" href="#wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><span>Check my wallet</span></a>
+    <a class="extra" href="#scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.8 11.8l2.3 2.3 4.2-4.4"/></svg><span>Check a token</span></a>
     <a class="extra" href="#replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><span>Replay the past</span></a>
     <a class="extra" href="#rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span>Rent a GPU</span></a>
     <button type="button" id="more-tools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
@@ -93,6 +94,7 @@
         <li><a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words, in any language</span><em id="tool-ask"></em></a></li>
         <li><a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span><em id="tool-public"></em></a></li>
         <li><a href="#wallet" data-go="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><strong>Check my wallet</strong><span>Is each thing you hold still earning more?</span></a></li>
+        <li><a href="#scan" data-go="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.8 11.8l2.3 2.3 4.2-4.4"/></svg><strong>Check a token</strong><span>Can you sell it again, or is it a trap?</span></a></li>
         <li><a href="#replay" data-go="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><strong>Replay the past</strong><span>What if you had sold when the reason died?</span></a></li>
         <li><a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>A machine by the hour, paid in ETH</span><em id="tool-gpu"></em></a></li>
       </ul>
@@ -207,7 +209,7 @@
     <div class="inner">
       <div class="lead">
         <h1 id="hold-title">Check my wallet</h1>
-        <p>Paste a wallet address. We look up its stock tokens and coins on Robinhood Chain, and check for each one whether the business behind it still earns more.</p>
+        <p>Paste a wallet address. We look up its stock tokens and coins on Robinhood Chain, and check for each one whether the reason to hold it still stands: a business that earns more, or money that stays in a coin's pools.</p>
       </div>
       <form id="hold-form" novalidate>
         <label for="hold-address">Wallet address</label>
@@ -216,7 +218,24 @@
       </form>
       <p id="hold-note" role="status"></p>
       <div id="hold-out" hidden></div>
-      <p class="fine hold-limits">We judge one simple reason for all of them: it keeps earning more. If you hold something for another reason, change it. Shares in a normal Robinhood account are not on the chain, so they are not in this list. This is not advice.</p>
+      <p class="fine hold-limits">Stocks and projects are judged on one simple reason: they keep earning more. A coin that earns nothing is judged on the money in its pools. If you hold something for another reason, change it. Shares in a normal Robinhood account are not on the chain, so they are not in this list. This is not advice.</p>
+    </div>
+  </section>
+
+  <section data-view hidden id="scan" class="plain" aria-labelledby="scan-title">
+    <div class="inner">
+      <div class="lead">
+        <h1 id="scan-title">Check a token</h1>
+        <p>Paste the address of a token on Robinhood Chain before you buy it. We buy and sell a little in a simulation, look at the money in its pools, and see who still has power over it.</p>
+      </div>
+      <form id="scan-form" novalidate>
+        <label for="scan-address">Token address</label>
+        <div class="hold-ask"><input id="scan-address" name="token" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="0x…"><button id="scan-go" class="main" type="submit" disabled>Check</button></div>
+        <p class="fine">Nothing is bought, and you connect no wallet.</p>
+      </form>
+      <p id="scan-note" role="status"></p>
+      <div id="scan-out" hidden></div>
+      <p class="fine hold-limits">This finds the common traps, not every trap. An owner can change a token after you buy it, and we cannot see plans. No result here is advice to buy.</p>
     </div>
   </section>
 
@@ -414,6 +433,7 @@
   <a href="#ask-ai" data-go="ask-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><strong>Ask AI</strong><span>Say it in your own words</span></a>
   <a href="#public" data-go="public"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M6 20v-7M12 20V5M18 20v-10"/></svg><strong>Public reasons</strong><span>Our own list, checked every day</span></a>
   <a href="#wallet" data-go="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7.5h7M13 16.5h7"/></svg><strong>Check my wallet</strong><span>Is each thing you hold still earning more?</span></a>
+  <a href="#scan" data-go="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.8 11.8l2.3 2.3 4.2-4.4"/></svg><strong>Check a token</strong><span>Can you sell it again, or is it a trap?</span></a>
   <a href="#replay" data-go="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5M12 8v4.5l3 2"/></svg><strong>Replay the past</strong><span>What if you had sold when the reason died?</span></a>
   <a href="#rent-gpu" data-go="rent-gpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><strong>Rent a GPU</strong><span>By the hour, paid in ETH</span></a>
   <p><a href="https://orsako.com/">Home page</a><a href="https://orsako.com/docs">Docs</a><a href="https://orsako.com/how-it-works">How it works</a><a href="https://orsako.com/privacy">Privacy</a><a href="https://x.com/orsakoRH" target="_blank" rel="me noopener noreferrer">Orsako on X</a><a href="https://github.com/Orsakoteam/orsako-checker" target="_blank" rel="me noopener noreferrer">GitHub</a></p>

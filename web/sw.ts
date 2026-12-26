@@ -22,7 +22,7 @@ async function store(s: Saved): Promise<void> {
 }
 
 /** The message that woke us is empty. What to say is worked out here, from the reasons in this browser. */
-async function words(): Promise<{ title: string; body: string }> {
+async function words(): Promise<{ title: string; body: string; view?: string }> {
   const plain = { title: "New numbers for your reasons", body: "Open Orsako to see whether they still hold." };
   const s = await saved();
   if (!s) return plain;
@@ -35,7 +35,7 @@ async function words(): Promise<{ title: string; body: string }> {
     if (!res.ok) return plain;
     const found = news(s.list, ((await res.json()) as { sources: Parameters<typeof news>[1] }).sources, new Date().toISOString().slice(0, 10));
     await store({ ...s, list: found.list });
-    return found.title ? { title: found.title, body: found.body ?? "" } : plain;
+    return { ...(found.title ? { title: found.title, body: found.body ?? "" } : plain), ...(s.list.every((f) => f.wallet) ? { view: "wallet" } : {}) };
   } catch {
     return plain;
   }
@@ -43,16 +43,17 @@ async function words(): Promise<{ title: string; body: string }> {
 
 worker.addEventListener("install", () => void (self as unknown as { skipWaiting: () => void }).skipWaiting());
 worker.addEventListener("push", (event: Waiting) => {
-  event.waitUntil(words().then(({ title, body }) => worker.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/badge.png", tag: "orsako", data: `${HOME}#yours` })));
+  event.waitUntil(words().then(({ title, body, view = "yours" }) => worker.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/badge.png", tag: "orsako", data: `${HOME}#${view}` })));
 });
 worker.addEventListener("notificationclick", (event: Waiting & { notification: Notification }) => {
   event.notification.close();
   event.waitUntil(worker.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (open) => {
     const app = open.find((c) => new URL(c.url).pathname === HOME);
     // A new tab when the app cannot be moved from here, which some browsers refuse.
-    if (!app) return worker.clients.openWindow(`${HOME}#yours`);
+    const to = (event.notification.data as string | undefined) ?? `${HOME}#yours`;
+    if (!app) return worker.clients.openWindow(to);
     await app.focus();
-    return app.navigate(`${HOME}#yours`).catch(() => undefined);
+    return app.navigate(to).catch(() => undefined);
   }));
 });
 /** The browser gave us a new address by itself. The old one stops working, so our server is told. */

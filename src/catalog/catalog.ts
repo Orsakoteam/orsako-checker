@@ -1,3 +1,4 @@
+import { toDays, type CoinFile } from "../coins/kept.ts";
 import { priceWeeks, rentedWeeks, type Kept } from "../gpu/akash.ts";
 import { ALL, GPUS, gpuBy, JUDGED } from "../gpu/gpus.ts";
 import { makeRentCheck, type Rents } from "../gpu/offers.ts";
@@ -10,11 +11,13 @@ import { loadTaiwanMonths, readTaiwanMonth, TAIWAN } from "./twse.ts";
 export type Company = { cik: number; tickers: string[]; name: string };
 /** A crypto source the website already judges. Agents must get the same numbers for that ticker. */
 export type Tracked = { ticker: string; slug: string; name: string };
-export type Asset = { id: string; kind: "stock" | "crypto" | "gpu"; ticker: string | null; name: string; /** Missing when we cannot tell. */ onRobinhood?: boolean };
+export type Asset = { id: string; kind: "stock" | "crypto" | "gpu" | "coin"; ticker: string | null; name: string; /** Missing when we cannot tell. */ onRobinhood?: boolean };
 /** What can be traded on Robinhood: stock symbols with their type, and crypto codes with their name. */
 export type Robinhood = { readOn: string; stocks: Record<string, string>; crypto: Record<string, string> };
 export const GPU_MEASURES = { gpusRented: { name: "GPUs rented on Akash", unit: "gpus" }, rentPrice: { name: "rent on Akash", unit: "hour" } } as const;
-export const MEASURES = [...new Set([...Object.keys(STOCK_MEASURES), ...Object.keys(CRYPTO_MEASURES), ...Object.keys(GPU_MEASURES)])] as [string, ...string[]];
+/** For coins without revenue. */
+export const COIN_MEASURES = { poolMoney: { name: "pool money" } } as const;
+export const MEASURES = [...new Set([...Object.keys(STOCK_MEASURES), ...Object.keys(CRYPTO_MEASURES), ...Object.keys(GPU_MEASURES), ...Object.keys(COIN_MEASURES)])] as [string, ...string[]];
 
 const HOUR = 3_600_000;
 /** SEC adds the state to some names, as in "COSTCO WHOLESALE CORP /NEW" or "MATTEL INC /DE/". */
@@ -22,7 +25,7 @@ const tidy = (name: string) => name.replace(/\s*\/\s*[A-Z]{0,3}\s*\/?\s*$/, "");
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Finds any listed asset and its numbers. Nothing about who asked, or for what, is stored or logged. */
-export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; preferredTags: ReadonlySet<string>; tracked?: Tracked[]; taiwan?: Get; robinhood?: () => Robinhood | undefined; akash?: Get; gpuPrices?: () => Kept; today?: () => string }) {
+export function makeCatalog(o: { coins?: () => CoinFile; companies: Company[]; sec: Get; llama: Get; preferredTags: ReadonlySet<string>; tracked?: Tracked[]; taiwan?: Get; robinhood?: () => Robinhood | undefined; akash?: Get; gpuPrices?: () => Kept; today?: () => string }) {
   const stocks = o.companies.map((c): Asset & { search: string } => ({ id: `stock:${c.cik}`, kind: "stock", ticker: c.tickers[0]!, name: tidy(c.name), search: plain(c.name) }));
   const byTicker = new Map(o.companies.flatMap((c, i) => c.tickers.map((t) => [t, stocks[i]!] as const)));
   const byCik = new Map(stocks.map((s) => [s.id, s]));
@@ -95,6 +98,10 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
     const g = gpuBy(text);
     return g && gpus.find((a) => a.id === `gpu:${g.slug}`);
   }
+  const coinAsset = (address: string): Asset | undefined => {
+    const c = o.coins?.().coins[address];
+    return c && { id: `coin:${address}`, kind: "coin", ticker: c.symbol, name: c.name };
+  };
   const label = (a: Asset) => `${a.id} (${a.name}${a.onRobinhood ? ", on Robinhood" : ""})`;
 
   async function find(query: string, limit = 8): Promise<Asset[]> {
@@ -125,6 +132,13 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
       if (p) return asAsset(p, list);
       throw new CatalogError(`No crypto project ${id}.`);
     }
+    // Anybody can copy the ticker of a coin, so only its address will do.
+    const address = /^(?:coin:)?(0x[0-9a-f]{40})$/i.exec(id)?.[1]?.toLowerCase();
+    if (address || kind === "coin") {
+      const c = address && coinAsset(address);
+      if (c) return c;
+      throw new CatalogError(address ? `We do not follow the coin ${address}. We follow coins on Robinhood Chain with at least $5,000 in a pool.` : "Ask for a coin by its address on Robinhood Chain. Many coins share a ticker.");
+    }
     const ticker = id.replace(/^\$/, "").toUpperCase(), name = plain(id), gpu = kind && kind !== "gpu" ? undefined : gpuAsset(id);
     if (gpu && (kind === "gpu" || id.startsWith("gpu:") || (gpu.id !== `gpu:${ALL}` && !byTicker.has(ticker)))) return gpu;
     if (kind === "gpu" || id.startsWith("gpu:")) throw new CatalogError(`No history for the GPU "${id.slice(0, 40)}". We have: ${gpus.map((g) => `${g.id} (${g.name})`).join(", ")}.`);
@@ -151,6 +165,12 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
       if (!periods.length) throw new CatalogError(`We have no complete week for ${asset.name} yet.`);
       return { evidence: { source: "akash", gpu, unit, name: gpu === ALL ? "All" : asset.name, measure: name }, periods };
     }
+    if (asset.kind === "coin") {
+      if (!Object.hasOwn(COIN_MEASURES, measure)) throw new CatalogError(`${measure} is only for other assets. Coins have: ${Object.keys(COIN_MEASURES).join(", ")}.`);
+      const token = asset.id.slice(5), periods = toDays(o.coins!(), token).filter((p) => p.end <= today());
+      if (!periods.length) throw new CatalogError(`We have no reading of ${asset.name} yet.`);
+      return { evidence: { source: "pool", token, name: asset.ticker!, measure: COIN_MEASURES.poolMoney.name }, periods };
+    }
     if (asset.kind === "stock") {
       if (!Object.hasOwn(STOCK_MEASURES, measure)) throw new CatalogError(`${measure} is only for other assets. Stocks have: ${Object.keys(STOCK_MEASURES).join(", ")}.`);
       const code = o.taiwan && measure === "revenue" ? tickers.get(asset.id)?.map((t) => TAIWAN[t]).find(Boolean) : undefined;
@@ -172,7 +192,7 @@ export function makeCatalog(o: { companies: Company[]; sec: Get; llama: Get; pre
   /** Every asset we may have numbers for, so that a page can search without asking us. */
   async function all(): Promise<Asset[]> {
     const list = await projects();
-    return [...stocks.map(strip), ...list.map((p) => asAsset(p, list)), ...gpus];
+    return [...stocks.map(strip), ...list.map((p) => asAsset(p, list)), ...gpus, ...Object.keys(o.coins?.().coins ?? {}).map((a) => coinAsset(a)!)];
   }
 
   return { find, resolve, numbers, projects, all, rent, rents, size: async () => ({ stocks: stocks.length, crypto: (await projects()).length, gpus: gpus.length }) };

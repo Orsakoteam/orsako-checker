@@ -19,12 +19,12 @@ const root = new URL("../", import.meta.url);
 const dist = new URL("dist/", root);
 const PAGES = ["check", "ask-ai", "agents", "gpu", "public-reasons", "build", "privacy", "how-it-works", "roadmap", "token", "docs"];
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder", "replay", "board", "holdings"];
+const SCRIPTS = ["app", "site", "find", "gpu", "rent", "notify", "scenes", "scroll", "view", "motion", "rope", "table", "handover", "arrive", "wallet", "transfer", "holder", "replay", "board", "holdings", "scan"];
 const FONT = "node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2";
 
 // Scripts, styles and the font carry this mark in their address, so a browser may keep them for good. New code gets a new mark.
 const sum = createHash("sha256");
-for (const f of [...SCRIPTS.map((name) => `web/${name}.ts`), "src/reasons/judge.ts", "src/reasons/context.ts", "src/reasons/replay.ts", "src/gpu/limit.ts", "web/style.css", FONT]) sum.update(readFileSync(new URL(f, root)));
+for (const f of [...SCRIPTS.map((name) => `web/${name}.ts`), "src/reasons/judge.ts", "src/reasons/context.ts", "src/reasons/replay.ts", "src/gpu/limit.ts", "src/wallet/watch.ts", "web/style.css", FONT]) sum.update(readFileSync(new URL(f, root)));
 const version = sum.digest("hex").slice(0, 10);
 
 /** Every script that this one needs, however deep, so that the browser asks for all of them at once. */
@@ -86,9 +86,10 @@ write("sw.js", worker);
 write("manifest.json", JSON.stringify({ name: "Orsako", short_name: "Orsako", description: "Check before your agent buys.", start_url: "/app", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#17123f", icons: [192, 512].map((n) => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
 write("app/manifest.json", JSON.stringify({ name: "Orsako", short_name: "Orsako", description: "Check before your agent buys.", id: "/", start_url: "/", scope: "/", display: "standalone", background_color: "#ffffff", theme_color: "#17123f", icons: [192, 512].map((n) => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })) }));
 write("past.js", stripTypeScriptTypes(read("src/reasons/replay.ts")).replace("./judge.ts", "./judge.js"));
+write("watch.js", stripTypeScriptTypes(read("src/wallet/watch.ts")));
 write("limit.js", stripTypeScriptTypes(read("src/gpu/limit.ts")));
 write("assets.json", JSON.stringify(assets.map((a) => [a.id, a.ticker ?? "", a.name, a.onRobinhood ? 1 : 0])));
-for (const name of SCRIPTS) write(`${name}.js`, stripTypeScriptTypes(read(`web/${name}.ts`)).replace("../src/reasons/judge.ts", "./judge.js").replace("../src/reasons/context.ts", "./context.js").replace("../src/gpu/limit.ts", "./limit.js").replace("../src/reasons/replay.ts", "./past.js").replaceAll(/from "\.\/(\w+)\.ts"/g, 'from "./$1.js"'));
+for (const name of SCRIPTS) write(`${name}.js`, stripTypeScriptTypes(read(`web/${name}.ts`)).replace("../src/reasons/judge.ts", "./judge.js").replace("../src/reasons/context.ts", "./context.js").replace("../src/gpu/limit.ts", "./limit.js").replace("../src/reasons/replay.ts", "./past.js").replace("../src/wallet/watch.ts", "./watch.js").replaceAll(/from "\.\/(\w+)\.ts"/g, 'from "./$1.js"'));
 for (const name of ["metamask", "rabby", "okx", "coinbase", "trust", "rainbow", "zerion"]) write(`wallets/${name}.svg`, read(`web/wallets/${name}.svg`));
 for (const name of ["instructions.txt", "reasons.json", "check.mjs", "check.py"]) write(`examples/${name}`, read(`examples/${name}`));
 write("examples/GuardedAction.sol", read("contracts/examples/GuardedAction.sol"));

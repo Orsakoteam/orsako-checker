@@ -10,12 +10,13 @@ import { setUpBoard } from "./board.ts";
 import { setUpHoldings } from "./holdings.ts";
 import { setUpRent } from "./rent.ts";
 import { setUpReplay } from "./replay.ts";
+import { setUpScan } from "./scan.ts";
 import { setUpWallet } from "./wallet.ts";
 import { assetById, assetByTicker, assetCount, hitParts, loadAssets, rank, type Asset } from "./find.ts";
 import { arrive } from "./arrive.ts";
 import { setUpNotify, type Wanted } from "./notify.ts";
 import { changeText, periodText, setUpTable, type Row } from "./table.ts";
-import { FIRST, LABEL, MEASURES, RULES, RULES_MANY, about, catalogId, comparedWith, firstLimit, holds, kindOf, longDay, makePaint, makeReason, measured, readable, ropeView, ruleOf, says, show, sourceOf, spark, today, unitOf, type Data, type Rule, type Source } from "./view.ts";
+import { FIRST, firstRule, LABEL, MEASURES, RULES, RULES_MANY, about, catalogId, comparedWith, firstLimit, holds, kindOf, longDay, makePaint, makeReason, measured, readable, ropeView, ruleOf, says, show, sourceOf, spark, today, unitOf, type Data, type Rule, type Source } from "./view.ts";
 
 /** The number on the day a reason was kept. Sources correct old numbers later, and then both are shown. */
 type Snap = Period & { day: string; status: Status };
@@ -74,7 +75,7 @@ function numbersTable(reason: Reason, periods: Period[]): HTMLElement {
       el("td", { text: p.end }),
       el("td", { text: show(reason, p), className: "number" }),
       el("td", { text: n === undefined ? "" : n > reason.test.above ? "met" : "missed" }),
-      el("td", {}, [link(p.proofUrl, { sec: "SEC filing", llama: "DefiLlama", twse: "Taiwan exchange", akash: "Akash data" }[reason.evidence.source])]),
+      el("td", {}, [link(p.proofUrl, { sec: "SEC filing", llama: "DefiLlama", twse: "Taiwan exchange", akash: "Akash data", pool: "The pool" }[reason.evidence.source])]),
     ]);
   });
   const head = el("tr", {}, [el("th", { text: "Period ending" }), el("th", { text: "Number", className: "number" }), el("th", { text: "Condition" }), el("th", { text: "Proof" })]);
@@ -178,7 +179,7 @@ function start(data: Data) {
     $("asset").textContent = draft.asset.ticker;
     $("measure").textContent = !s ? "its numbers" : isOwn(s) && !gpus ? `its ${s.evidence.measure}` : about(s.evidence);
     $("rule").textContent = (s && says(s.evidence.measure, "one", "many").endsWith("many") ? RULES_MANY : RULES)[draft.rule];
-    $("unit").textContent = usd ? (gpus === "hour" ? "an hour" : gpus ? "GPUs" : unit === 1e9 ? "billion" : "million") : "%";
+    $("unit").textContent = usd ? (gpus === "hour" ? "an hour" : gpus ? "GPUs" : unit === 1e3 ? "thousand" : unit === 1e9 ? "billion" : "million") : "%";
     $("dollar").hidden = !usd || gpus === "gpus";
     if (!typing) value.value = Number.isFinite(draft.amount) ? round(draft.amount / (usd ? unit : 1)) : "";
     $("mirror").textContent = value.value || "0";
@@ -188,7 +189,7 @@ function start(data: Data) {
     if (!s) return;
 
     const span = per(s.evidence), growth = comparedWith(s.evidence);
-    $("basis").textContent = usd ? (gpus ? "The average over each week." : `Counted per ${span}.`) : growth;
+    $("basis").textContent = usd ? (gpus ? "The average over each week." : span === "day" ? "Read once a day." : `Counted per ${span}.`) : growth;
     const card = s.evidence.source === "akash" ? s.evidence.gpu : undefined;
     $("need-gpu").hidden = !card;
     $("to-rent").textContent = !card || card === "all" ? "Need a GPU? Compare rents and rent one" : `Need one? Compare rents for the ${draft.asset.ticker} and rent it`;
@@ -242,6 +243,11 @@ function start(data: Data) {
 
   /** Starts with a limit that means something for this number: growth, or half of the newest amount. */
   function defaults(s: Source, rule: Rule): Pick<Draft, "rule" | "amount"> {
+    if (rule === "grow" && s.evidence.source === "pool") {
+      const start = firstRule(s);
+      unit = unitOf(start.rule, start.amount, s);
+      return start;
+    }
     const amount = firstLimit(s, rule);
     if (rule === "usd") unit = unitOf(rule, amount, s);
     return { rule, amount };
@@ -264,7 +270,7 @@ function start(data: Data) {
         toast(keys ? `We have no readable ${(MEASURES[kindOf(asset.id)] as Record<string, string>)[keys[0]!]} for ${asset.name}${kindOf(asset.id) === "gpu" ? " yet" : ""}.` : `We have no readable numbers for ${asset.name}. Funds and some foreign companies do not publish them where we look.`);
         draft = before;
       } else {
-        const rule = draft.rule === "usd" && currencyOf(s.evidence) ? "grow" : draft.rule;
+        const rule = draft.rule === "usd" && currencyOf(s.evidence) || (kindOf(asset.id) === "coin") !== (kindOf(draft.asset.id) === "coin") ? "grow" : draft.rule;
         draft = { ...draft, asset, sourceId: s.id, since: today, ...defaults(s, rule) };
       }
     } catch (e) {
@@ -315,7 +321,7 @@ function start(data: Data) {
     draft = { ...draft, ...(rule !== "usd" && draft.rule !== "usd" ? { rule } : defaults(s, rule)) };
     render();
   });
-  menu($("unit"), () => (draft.rule === "usd" && unit === 1 ? [{ value: "1", text: $("unit").textContent }] : draft.rule === "usd" ? [{ value: "1000000", text: "million" }, { value: "1000000000", text: "billion" }] : [{ value: "1", text: "%" }]), () => String(draft.rule === "usd" ? unit : 1), (v) => {
+  menu($("unit"), () => (draft.rule === "usd" && unit === 1 ? [{ value: "1", text: $("unit").textContent }] : draft.rule === "usd" ? [...(source()?.evidence.source === "pool" ? [{ value: "1000", text: "thousand" }] : []), { value: "1000000", text: "million" }, { value: "1000000000", text: "billion" }] : [{ value: "1", text: "%" }]), () => String(draft.rule === "usd" ? unit : 1), (v) => {
     if (draft.rule !== "usd") return;
     const shown = draft.amount / unit;
     unit = Number(v);
@@ -346,7 +352,7 @@ function start(data: Data) {
 
   // ---- Kept reasons ----
   let table: ReturnType<typeof setUpTable> | undefined;
-  let kept = readKept(), loading = false, notify: ReturnType<typeof setUpNotify> | undefined;
+  let kept = readKept(), loading = false, notify: ReturnType<typeof setUpNotify> | undefined, watching: ReturnType<typeof setUpHoldings> | undefined;
   /** Which kept reasons can still change, and under which id our server knows their numbers. */
   function toFollow(): Wanted {
     const list: Wanted["list"] = [], later: string[] = [];
@@ -360,7 +366,8 @@ function start(data: Data) {
       const status = judge(k.reason, s.periods, today).status;
       if (status !== "DEAD" && status !== "EXPIRED") list.push({ id, reason: k.reason, status, end });
     }
-    return { list, later, all: kept.length };
+    const watched = watching?.follow(kept.map((k) => catalogId(k.reason.evidence)?.split("|")[0]));
+    return { list: [...list, ...(watched?.list ?? [])], later: [...later, ...(watched?.later ?? [])], all: kept.length + (watched ? watched.list.length + watched.later.length : 0) };
   }
 
   /** Returns false when the browser refuses to store anything, for example in some private windows. */
@@ -839,7 +846,14 @@ function start(data: Data) {
     openView("check");
     void openFrom(id);
   };
-  setUpHoldings({ find: findSource, ask, keep, kept: (asset) => kept.some((k) => (catalogId(k.reason.evidence) ?? k.sourceId).startsWith(`${asset}|`)), change: (asset) => openAsset(asset) });
+  const checkToken = setUpScan({ follow: (asset) => openAsset(asset) });
+  watching = setUpHoldings({
+    scan: (address) => {
+      openView("scan");
+      void checkToken(address);
+    },
+    messages: { state: () => notify!.state(), turnOn: () => notify!.turnOn(), update: () => notify!.update() },
+    find: findSource, ask, keep, kept: (asset) => kept.some((k) => (catalogId(k.reason.evidence) ?? k.sourceId).startsWith(`${asset}|`)), change: (asset) => openAsset(asset) });
   if (asked) {
     history.replaceState(null, "", "#check");
     void openFrom(asked, wished);
@@ -853,7 +867,8 @@ function start(data: Data) {
         draft = { ...draft, rule: same.rule };
         return choose(asset).then(() => {
           if (draft.asset.id !== asset.id) return;
-          draft = { ...draft, ...same };
+          // A coin has no growth in revenue to ask about, so it keeps the rule it starts with.
+          if (wished || kindOf(asset.id) !== "coin") draft = { ...draft, ...same };
           unit = unitFor(draft);
           render();
         });

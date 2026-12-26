@@ -4,7 +4,7 @@ import type { Client } from "../chain.ts";
 import type { Get } from "../catalog/get.ts";
 import type { Token } from "./tokens.ts";
 
-export type Holding = Pick<Token, "kind" | "asset" | "symbol" | "name"> & {
+export type Holding = Pick<Token, "address" | "kind" | "asset" | "symbol" | "name"> & {
   /** For a stock token this is the number of shares it stands for. */
   amount: number;
   /** Missing when nobody publishes a price we can trust. */
@@ -80,7 +80,7 @@ export async function readHoldings(address: string, chain: ReadChain, prices: Re
   const price = held.length ? await prices(held.map((h) => h.token)).catch(() => new Map<Token, number>()) : new Map<Token, number>();
   const holdings = held.map(({ token, units, perToken }): Holding => {
     const own = Number(formatUnits(units, token.decimals)), each = price.get(token);
-    return { kind: token.kind, asset: token.asset, symbol: token.symbol, name: token.name, amount: Number(formatUnits((units * perToken) / ONE, token.decimals)), ...(each === undefined ? {} : { usd: own * each }) };
+    return { address: token.address, kind: token.kind, asset: token.asset, symbol: token.symbol, name: token.name, amount: Number(formatUnits((units * perToken) / ONE, token.decimals)), ...(each === undefined ? {} : { usd: own * each }) };
   });
   return { holdings: holdings.sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1)), unread };
 }

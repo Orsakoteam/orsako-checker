@@ -7,6 +7,8 @@ export type Evidence = { name: string; measure: string } & (
   | { source: "llama"; slug: string }
   /** GPUs on the open network Akash, per week: what one costs an hour, or how many are rented. */
   | { source: "akash"; gpu: string; unit: "hour" | "gpus" }
+  /** The money in the pools of a coin on Robinhood Chain, read once a day. The coin's own units are not counted. */
+  | { source: "pool"; token: string }
 );
 
 /** A machine-checkable reason for holding an asset. No free text decides the outcome. */

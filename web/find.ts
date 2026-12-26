@@ -22,13 +22,13 @@ export function rank(text: string, most: number): Asset[] {
   const q = plain(text), ticker = text.trim().replace(/^\$/, "").toUpperCase();
   if (!q) return [];
   const score = (a: (typeof all)[number]) => (a.ticker === ticker ? 0 : a.search === q ? 1 : a.search.startsWith(q) ? 2 : a.ticker.startsWith(ticker) ? 3 : q.length > 2 && a.search.includes(` ${q}`) ? 4 : 9);
-  const coin = (a: Asset) => Number(a.id.startsWith("crypto:"));
+  const coin = (a: Asset) => (a.id.startsWith("crypto:") ? 1 : a.id.startsWith("coin:") ? -1 : 0);
   return all.map((a) => ({ a, n: score(a) })).filter((x) => x.n < 9)
     .sort((x, y) => x.n - y.n || Number(y.a.onRobinhood) - Number(x.a.onRobinhood) || coin(y.a) - coin(x.a) || x.a.ticker.length - y.a.ticker.length)
     .slice(0, most).map((x) => x.a);
 }
 
-export const hitParts = (a: Asset) => [el("b", { text: a.ticker || "–" }), el("span", { text: a.name }), el("small", { text: `${a.id.startsWith("stock:") ? "Stock" : a.id.startsWith("gpu:") ? "GPU rent" : "Crypto"}${a.onRobinhood ? ", on Robinhood" : ""}` })];
+export const hitParts = (a: Asset) => [el("b", { text: a.ticker || "–" }), el("span", { text: a.name }), el("small", { text: `${a.id.startsWith("stock:") ? "Stock" : a.id.startsWith("gpu:") ? "GPU rent" : a.id.startsWith("coin:") ? "Coin on Robinhood Chain" : "Crypto"}${a.onRobinhood ? ", on Robinhood" : ""}` })];
 
 let made = 0;
 /** A search field that stands in the page. `act` types an example into it, which only the eye notices. */

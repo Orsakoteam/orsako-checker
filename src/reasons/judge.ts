@@ -3,18 +3,18 @@
 import type { Evidence, Period, Reason, Verdict } from "./types.ts";
 
 /** Days after a period ends before its data counts as missing. SEC filings take weeks, chain data takes a day. */
-export const STALE_DAYS = { sec: 200, llama: 45, twse: 50, akash: 21 } as const;
+export const STALE_DAYS = { sec: 200, llama: 45, twse: 50, akash: 21, pool: 5 } as const;
 /** A yearly report comes up to four months after the year ends, so the one before it stays the newest for 16 months. */
 const staleDays = (e: Evidence) => (e.source === "sec" && e.every === "year" ? 500 : STALE_DAYS[e.source]);
 
 /** How long one period of this evidence is. */
-export const per = (e: Evidence): "quarter" | "year" | "month" | "week" => (e.source === "sec" ? (e.every ?? "quarter") : e.source === "akash" ? "week" : "month");
+export const per = (e: Evidence): "quarter" | "year" | "month" | "week" | "day" => (e.source === "sec" ? (e.every ?? "quarter") : e.source === "akash" ? "week" : e.source === "pool" ? "day" : "month");
 /** Said next to numbers that an AI easily misreads: four years taken for one, or a price taken for a total. */
 export const yearNote = (e: Evidence): { note?: string } =>
   per(e) === "year" ? { note: "Each number is a whole year. last(usd) is the newest year, and sum(usd,4) adds four years." }
   : e.source === "akash" ? { note: `Each number is a weekly average: ${e.unit === "hour" ? "dollars to rent one GPU for one hour" : "how many GPUs were rented, not dollars"}. Use avg, not sum. Akash is one open network, not the whole market.` } : {};
 /** Set only when the numbers are not in dollars. */
-export const currencyOf = (e: Evidence): string | undefined => (e.source === "llama" || e.source === "akash" ? undefined : e.currency);
+export const currencyOf = (e: Evidence): string | undefined => (e.source === "sec" || e.source === "twse" ? e.currency : undefined);
 
 /**
  * Decides a reason from the numbers alone. Same numbers and same date always give the
@@ -56,6 +56,12 @@ export function judge(reason: Reason, periods: Period[], today: string): Verdict
 /** A reason kept on this day is judged on the two newest numbers that can be compared. Without two of them it is `today`. */
 export const beforeLastTwo = (periods: Period[], today: string): string => periods.filter((p) => p.knownOn <= today && p.growthPct !== undefined).at(-2)?.knownOn ?? today;
 
+/** A coin has a new number every day. Only a day on which a quarter of its pool money is gone, against the best day of the week before, is worth a message. */
+const DROP = 0.75;
+/** The end of the newest such day, or of the first day when there was none. */
+export const lastDrop = (periods: Period[]): string | undefined =>
+  (periods.findLast((p, i) => i > 0 && p.usd < DROP * Math.max(...periods.slice(Math.max(0, i - 7), i).map((x) => x.usd))) ?? periods[0])?.end;
+
 /**
  * About when the next number comes out: one period later, with the delay this source had before.
  * A quarter takes the delay of the same quarter a year ago, because yearly reports come out later.
@@ -65,7 +71,7 @@ export function nextOn(e: Evidence, periods: Period[]): string | undefined {
   if (!last || !before) return undefined;
   const DAY = 86_400_000, delay = (p: Period) => (Date.parse(p.knownOn) - Date.parse(p.end)) / DAY;
   const year = per(e) === "quarter" ? periods.at(-4) : undefined, usual = year && delay(year) > 0 && delay(year) < 120 ? delay(year) : delay(last);
-  const length = { quarter: 91, year: 365, month: 30, week: 7 }[per(e)];
+  const length = { quarter: 91, year: 365, month: 30, week: 7, day: 1 }[per(e)];
   return new Date(Date.parse(last.end) + (length + usual) * DAY).toISOString().slice(0, 10);
 }
 
@@ -85,10 +91,10 @@ function describe(reason: Reason, measured: number, period: Period): string {
   const { above, metric } = reason.test;
   const what = `${reason.evidence.name} ${reason.evidence.measure}`;
   const was = /^(fees|share buybacks|GPUs)/.test(reason.evidence.measure) ? "were" : "was";
-  const span = `the ${per(reason.evidence)} ending ${period.end}`;
+  const span = reason.evidence.source === "pool" ? `the reading of ${period.end}` : `the ${per(reason.evidence)} ending ${period.end}`;
   const amount = (n: number) => amountText(reason.evidence, n).replace(" GPUs", "");
   if (metric === "usd") return `${what} in ${span} ${was} ${amount(measured)}. The reason needs more than ${amount(above)}.`;
-  const against = { sec: "a year earlier", twse: "the same month a year earlier", llama: "its daily average for the three months before", akash: "the average of the 13 weeks before" }[reason.evidence.source];
+  const against = { sec: "a year earlier", twse: "the same month a year earlier", llama: "its daily average for the three months before", akash: "the average of the 13 weeks before", pool: "its average for the 30 days before" }[reason.evidence.source];
   const change = `${measured < 0 ? "down" : "up"} ${Math.abs(measured).toFixed(1)}% on ${against}`;
   const needs = above < 0 ? `a fall of less than ${-above}%` : above === 0 ? "growth" : `growth above ${above}%`;
   return `${what} in ${span} ${was} ${change}. The reason needs ${needs}.`;
