@@ -30,7 +30,7 @@ const POWERS: Record<Exclude<Power, "code">, string[]> = {
 const ROLES = "grantRole(bytes32,address)";
 
 /** `buy` and `sell` are the percent that goes missing on the way. */
-export type Trade = { works: true; buy: number; sell: number; /** One of the two ways to try it failed. */ uneven?: true } | { works: false; side: "buy" | "sell" };
+export type Trade = { works: true; buy: number; sell: number; /** One of the two ways to try it failed. */ uneven?: true; /** The other way gave no answer, so this one proves less. */ alone?: true } | { works: false; side: "buy" | "sell" };
 export type Facts = {
   name: string;
   symbol: string;
@@ -81,7 +81,7 @@ export function worse(one: Trade | undefined, two: Trade | undefined): Trade | u
   if (stuck) return stuck;
   const worked = both.filter((t) => t.works);
   if (!worked.length) return both[0];
-  return { works: true, buy: Math.max(...worked.map((t) => t.buy)), sell: Math.max(...worked.map((t) => t.sell)), ...(worked.length < both.length ? { uneven: true as const } : {}) };
+  return { works: true, buy: Math.max(...worked.map((t) => t.buy)), sell: Math.max(...worked.map((t) => t.sell)), ...(worked.length < both.length ? { uneven: true as const } : both.length < 2 ? { alone: true as const } : {}) };
 }
 
 async function tryOnce(token: Address, pool: Address, client: Client, standIn: boolean): Promise<Trade | undefined> {

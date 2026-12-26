@@ -189,6 +189,10 @@ test("the worse of two test trades counts, whichever came first", () => {
   assert.deepEqual(worse(noBuy, dear), { ...dear, uneven: true });
   assert.deepEqual(worse(fine, dear), dear);
   assert.equal(worse(undefined, undefined), undefined);
+  for (const t of [worse(fine, undefined), worse(undefined, fine)]) {
+    assert.deepEqual(t, { ...fine, alone: true });
+    assert.equal(scan(AT, facts({ trade: t! }), market(), []).verdict, "unknown");
+  }
   assert.equal(scan(AT, facts({ trade: worse(noBuy, dear)! }), market(), []).verdict, "danger");
   assert.equal(scan(AT, facts({ trade: worse(fine, noBuy)! }), market(), []).verdict, "careful");
 });

@@ -72,6 +72,7 @@ function sale(f: Facts, sells: number): Finding {
   const most = Math.max(t.buy, t.sell);
   if (most >= HIGH_FEE) return { level: most >= TRAP_FEE ? "bad" : "careful", title: `A trade costs up to ${pct(most)}`, text: `Buying takes ${pct(t.buy)} and selling takes ${pct(t.sell)}, before the pool's own fee.` };
   if (t.uneven) return { level: "careful", title: "Our two test trades disagree", text: "One went through and the other could not buy. A token that treats buyers differently can stop a sale too." };
+  if (t.alone) return { level: "note", title: "Only one of our two test trades gave an answer", text: "That one went through, but it is not enough to say that it can be sold. Try again in a minute." };
   return { level: "good", title: "It can be sold", text: most >= 0.1 ? `In a simulation, buying took ${pct(t.buy)} and selling took ${pct(t.sell)}.` : "In a simulation we bought a little and sold it a day later. The token kept nothing back." };
 }
 
@@ -96,7 +97,7 @@ export function scan(address: string, f: Facts, m: Market | undefined, known: Kn
   const order: Level[] = ["bad", "careful", "note", "good"];
   return {
     address, name: f.name, symbol: f.symbol, ...(me ? { kind: me.kind, ...(me.asset ? { asset: me.asset } : {}) } : {}),
-    verdict: worst("bad") ? "danger" : worst("careful") ? "careful" : f.trade?.works ? "clear" : "unknown",
+    verdict: worst("bad") ? "danger" : worst("careful") ? "careful" : f.trade?.works && !f.trade.alone ? "clear" : "unknown",
     findings: findings.toSorted((a, b) => order.indexOf(a.level) - order.indexOf(b.level)),
     cash: m?.cash ?? 0, volume: m?.volume ?? 0, ...(m ? { link: m.link } : {}),
   };
