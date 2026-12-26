@@ -30,7 +30,7 @@ const POWERS: Record<Exclude<Power, "code">, string[]> = {
 const ROLES = "grantRole(bytes32,address)";
 
 /** `buy` and `sell` are the percent that goes missing on the way. */
-export type Trade = { works: true; buy: number; sell: number } | { works: false; side: "buy" | "sell" };
+export type Trade = { works: true; buy: number; sell: number; /** One of the two ways to try it failed. */ uneven?: true } | { works: false; side: "buy" | "sell" };
 export type Facts = {
   name: string;
   symbol: string;
@@ -71,11 +71,17 @@ const passOn = (token: Address): Hex => concat(["0x363d3d373d3d363d3d73", token,
 export async function tryTrade(token: Address, pool: Address, client: Client): Promise<Trade | undefined> {
   // Each way of trying has one detail that a trap could notice: replaced code at the pool, or a purchase started by the pool itself.
   // So both are tried, and the worse answer counts.
-  const one = await tryOnce(token, pool, client, true);
-  if (!one?.works) return one;
-  const two = await tryOnce(token, pool, client, false);
-  if (!two?.works) return two;
-  return { works: true, buy: Math.max(one.buy, two.buy), sell: Math.max(one.sell, two.sell) };
+  const one = await tryOnce(token, pool, client, true).catch(() => undefined);
+  return worse(one, await tryOnce(token, pool, client, false).catch(() => undefined));
+}
+
+/** A failed sale says the most, then what a trade costs, and a failed purchase the least. */
+export function worse(one: Trade | undefined, two: Trade | undefined): Trade | undefined {
+  const both = [one, two].filter((t) => t !== undefined), stuck = both.find((t) => !t.works && t.side === "sell");
+  if (stuck) return stuck;
+  const worked = both.filter((t) => t.works);
+  if (!worked.length) return both[0];
+  return { works: true, buy: Math.max(...worked.map((t) => t.buy)), sell: Math.max(...worked.map((t) => t.sell)), ...(worked.length < both.length ? { uneven: true as const } : {}) };
 }
 
 async function tryOnce(token: Address, pool: Address, client: Client, standIn: boolean): Promise<Trade | undefined> {

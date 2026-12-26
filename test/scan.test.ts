@@ -7,7 +7,7 @@ import { encodeErrorResult, parseAbi } from "viem";
 import { makeClient } from "../src/chain.ts";
 import { makeChatServer, type Options } from "../src/chat/server.ts";
 import { readBiggest, readMarket, type Market } from "../src/coins/market.ts";
-import type { Facts } from "../src/scan/facts.ts";
+import { worse, type Facts } from "../src/scan/facts.ts";
 import { scan, type Known } from "../src/scan/scan.ts";
 
 const WETH = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
@@ -164,7 +164,7 @@ test("a pool filled with an unknown token is not money", async () => {
 
 test("letters that only look like a known ticker do not pass", () => {
   // The second letter is a Cyrillic V, the third has an accent, the fourth hides an empty Hangul letter.
-  for (const symbol of ["N\u0412DA", "NVD\u00c1", "NVDA\u3164"]) {
+  for (const symbol of ["N\u0412DA", "NVD\u00c1", "NVDA\u3164", "NVD\u{1f170}", "\u{1f17d}\u{1f185}\u{1f173}\u{1f170}"]) {
     const real = known(symbol.includes("\u0412") ? { symbol: "NBDA" } : {});
     assert.equal(scan(AT, facts({ symbol }), market(), [real]).verdict, "danger", symbol);
   }
@@ -177,4 +177,18 @@ test("letters that only look like a known ticker do not pass", () => {
 test("many purchases and no sales are a warning, also when the test sale worked", () => {
   assert.match(titles(scan(AT, facts(), market({ buys: 200, sells: 2 }), [])), /careful: Many buy it, almost nobody sells/);
   assert.equal(scan(AT, facts(), market({ buys: 200, sells: 40 }), []).verdict, "clear");
+});
+
+test("the worse of two test trades counts, whichever came first", () => {
+  const fine = { works: true, buy: 0, sell: 1 } as const, dear = { works: true, buy: 0, sell: 60 } as const;
+  const noBuy = { works: false, side: "buy" } as const, noSale = { works: false, side: "sell" } as const;
+  for (const [a, b] of [[noBuy, noSale], [fine, noSale], [undefined, noSale]] as const) {
+    assert.deepEqual(worse(a, b), noSale);
+    assert.deepEqual(worse(b, a), noSale);
+  }
+  assert.deepEqual(worse(noBuy, dear), { ...dear, uneven: true });
+  assert.deepEqual(worse(fine, dear), dear);
+  assert.equal(worse(undefined, undefined), undefined);
+  assert.equal(scan(AT, facts({ trade: worse(noBuy, dear)! }), market(), []).verdict, "danger");
+  assert.equal(scan(AT, facts({ trade: worse(fine, noBuy)! }), market(), []).verdict, "careful");
 });

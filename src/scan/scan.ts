@@ -26,8 +26,14 @@ const listed = (items: string[]) => (items.length < 2 ? items.join("") : `${item
 
 /** Cyrillic and Greek capitals that look like Latin ones, and the Latin letter each one passes for. */
 const TWINS = new Map([..."АВЕКМНОРСТУХІЈЅԚԜҮΑΒΕΖΗΙΚΜΝΟΡΤΥΧ0"].map((letter, i) => [letter, "ABEKMHOPCTYXIJSQWYABEZHIKMNOPTYXO"[i]!]));
+/** Letters in boxes and circles, and the letters that flags are made of. Each set runs from A to Z. */
+const BOXED = [0x1f130, 0x1f150, 0x1f170, 0x1f1e6];
+const unbox = (text: string) => [...text].map((c) => {
+  const start = BOXED.find((s) => c.codePointAt(0)! >= s && c.codePointAt(0)! < s + 26);
+  return start ? String.fromCharCode(65 + c.codePointAt(0)! - start) : c;
+}).join("");
 /** Tickers look alike on purpose, so spaces, signs, accents, upper case and foreign twins of a letter do not count. */
-const plain = (text: string) => [...text.normalize("NFKD").toUpperCase().replace(/[^\p{L}\p{N}]|\p{Default_Ignorable_Code_Point}/gu, "")].map((c) => TWINS.get(c) ?? c).join("");
+const plain = (text: string) => [...unbox(text).normalize("NFKD").toUpperCase().replace(/[^\p{L}\p{N}]|\p{Default_Ignorable_Code_Point}/gu, "")].map((c) => TWINS.get(c) ?? c).join("");
 /** Scripts with letters that pass for Latin ones, and Latin letters outside the alphabet, such as small capitals. */
 const odd = (text: string) => /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Lisu}\p{Script=Coptic}]|(?![A-Za-z])\p{Script=Latin}/u.test(text.normalize("NFKD"));
 
@@ -65,6 +71,7 @@ function sale(f: Facts, sells: number): Finding {
     : { level: "bad", title: "It looks like it cannot be sold", text: "In a simulation we bought a little, and the sale a day later failed. Almost nobody sold it in the last day." };
   const most = Math.max(t.buy, t.sell);
   if (most >= HIGH_FEE) return { level: most >= TRAP_FEE ? "bad" : "careful", title: `A trade costs up to ${pct(most)}`, text: `Buying takes ${pct(t.buy)} and selling takes ${pct(t.sell)}, before the pool's own fee.` };
+  if (t.uneven) return { level: "careful", title: "Our two test trades disagree", text: "One went through and the other could not buy. A token that treats buyers differently can stop a sale too." };
   return { level: "good", title: "It can be sold", text: most >= 0.1 ? `In a simulation, buying took ${pct(t.buy)} and selling took ${pct(t.sell)}.` : "In a simulation we bought a little and sold it a day later. The token kept nothing back." };
 }
 
